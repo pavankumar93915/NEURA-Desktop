@@ -70,11 +70,11 @@ public sealed partial class Assistant(Kernel k)
         var q = new ActionRequest(capability, args, origin, trigger, summary, tainted, named); var o = await k.Guardian.Run(q, summary, f, cancel: c); if (capability is "input.act" or "app.launch" or "media.pause" or "window.manage" or "window.close" or "file.open" or "url.open") k.ActedAt = k.Clock.Now; if (o.Ok) Did(summary);
         if (o.Approval is { } id)
         {
-            _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; k.Sound("warn");
+            _resume[id] = a => k.Guardian.Run(q, summary, f, a); _lastPending = id; k.Sound("warn"); k.Pipe.Broadcast("shockwave", new { kind = "ask" });
             return new(L(lang, $"{summary}? I need your approval.", $"{summary}? Aapki permission chahiye.", $"{summary}? आपकी अनुमति चाहिए।"), new("notice", [new Ask(id, summary + "?", detail ?? o.Message)], null, 90), lang, Approval: id);
         }
         if (o.Ok && undo != null) _undo.Push((summary, undo));
-        if (o.Ok && o.Verified) k.Sound("done"); else if (!o.Ok) k.Sound("error"); // the completion tone means verified, nothing less
+        if (o.Ok && o.Verified) { k.Sound("done"); k.Pipe.Broadcast("shockwave", new { kind = "done" }); } else if (!o.Ok) k.Sound("error"); // the completion tone means verified, nothing less
         return new(o.Message, Note(o.Message, o.Ok ? o.Verified ? "normal" : "quiet" : "warn", 5), lang, Ok: o.Ok);
     }
 
@@ -271,9 +271,58 @@ public sealed partial class Assistant(Kernel k)
             {
                 // With none of my own windows open, "close this window" can only mean the one you are using.
                 if (i["last"] != null && k.Panels == 0) return await Window(new("window", g, new() { ["op"] = "close", ["app"] = "this" }), text, g, c);
-                var kind = i["kind"]?.ToLowerInvariant() switch { null => "", "task" => "steps", var x when x.Contains("control") => "review", var x => x };
+                var kind = i["kind"]?.ToLowerInvariant() switch { null => "", "task" => "steps", "chat" or "chats" => "chats", "telemetry" => "neura", var x when x.Contains("control") => "review", var x => x };
                 k.Pipe.Broadcast("panels", new { op = i["all"] != null ? "clear.all" : i["last"] != null ? "close.last" : i["shut"] != null ? "shut." + kind : "open." + kind }); return new("");
             }
+            case "focus.start":
+            {
+                var mins = int.TryParse(i["n"], out var m) ? Math.Clamp(m, 1, 180) : 25;
+                k.Focus.Start(mins, "Deep Focus"); k.Pipe.Broadcast("shockwave", new { kind = "focus" });
+                k.Settings.Set("quiet.mode", "meeting", Origin.Owner); k.Settings.Set("quiet.until", k.Clock.Now.AddMinutes(mins).ToString("o"), Origin.Owner);
+                return Say($"Deep Focus started for {mins} minutes. Notifications are quiet until it finishes.", $"{mins} minute ka focus session shuru. Notifications quiet hain.", $"{mins} मिनट का फोकस सत्र शुरू हो गया।", Note($"Focus timer: {mins} min", "normal", 8));
+            }
+            case "focus.stop":
+            {
+                k.Focus.Stop(); k.Settings.Set("quiet.mode", "none", Origin.Owner); k.Settings.Set("quiet.until", "", Origin.Owner);
+                return Say("Focus timer stopped.", "Focus timer rok diya.", "फोकस टाइमर रोक दिया।");
+            }
+            case "report.daily":
+            {
+                var (md, html, sum) = DailyReport.Generate(k);
+                k.Pipe.Broadcast("shockwave", new { kind = "done" }); k.Sound("done");
+                return new(sum, new("notice", [new Headline("Daily Report Saved", sum), new Notice(html, "quiet")], null, 18), g);
+            }
+            case "clipboard":
+            {
+                var clip = ClipboardText.Read().Trim();
+                if (clip.Length == 0) return Say("Your clipboard is empty.", "Clipboard khaali hai.", "क्लिपबोर्ड खाली है।");
+                if (clip.Length > 4000) clip = clip[..4000];
+                var op = (i["op"] ?? "summarize").ToLowerInvariant();
+                if (op is "read") return new(clip, Note(clip, "normal", 16), g);
+                if (!k.Cortex.Available()) return Say("Connect an AI key in Settings → AI to analyze your clipboard.", "Clipboard samajhne ke liye Settings → AI mein key add kijiye.", "क्लिपबोर्ड समझने के लिए Settings → AI में कुंजी जोड़ें।");
+                var prompt = op.StartsWith("fix") || op.StartsWith("proof") || op.StartsWith("improve") ? "Fix grammar and improve clarity. Return only the improved text." : op.StartsWith("explain") || op.StartsWith("samjha") ? "Explain the text concisely in simple words." : op.StartsWith("translate") ? "Translate the text clearly to English (or Hindi if already English)." : "Summarize the text in 2–4 concise bullet points.";
+                k.Core("open", "Reading clipboard");
+                var thought = await k.Cortex.Think(prompt, [("user", clip)], [], false, false, null, c, maxSteps: 1);
+                k.Core("close");
+                return new(thought.Text, new("answer", [new Notice(thought.Text)], null, 24), g);
+            }
+            case "ai.switch":
+            {
+                var (ok, msg) = AiSwitch.Switch(k, i["provider"] ?? "");
+                k.Pipe.Broadcast("shockwave", new { kind = ok ? "done" : "ask" });
+                return new(msg, Note(msg, ok ? "normal" : "warn", 8), g, Ok: ok);
+            }
+            case "routine":
+            {
+                var mode = (i["mode"] ?? "focus").ToLowerInvariant();
+                var mins = mode == "study" ? 45 : 25;
+                k.Focus.Start(mins, char.ToUpperInvariant(mode[0]) + mode[1..] + " Mode");
+                k.Settings.Set("quiet.mode", "meeting", Origin.Owner); k.Settings.Set("quiet.until", k.Clock.Now.AddMinutes(mins).ToString("o"), Origin.Owner);
+                if (mode == "coding") _ = k.Hands.Open("code", c);
+                k.Pipe.Broadcast("shockwave", new { kind = "focus" });
+                return Say($"{char.ToUpperInvariant(mode[0]) + mode[1..]} mode activated for {mins} minutes.", $"{mode} mode {mins} minute ke liye shuru.", $"{mode} मोड {mins} मिनट के लिए शुरू।");
+            }
+            case "weather.brief": return await WeatherBrief.Fetch(k, i["city"], g, c);
             case "hide": k.Pipe.Broadcast("clear"); return new("");
             case "explain":
             {

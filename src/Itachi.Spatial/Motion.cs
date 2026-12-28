@@ -41,7 +41,24 @@ public struct Spring(float v, float speed = 9, float damping = .86f)
 
 public static class Tone
 {
-    // Dark-red light on obsidian glass. Ink is the accent lightened until small words stay crisp and readable.
-    public static readonly Vector4 Ice = new(.97f, .94f, .95f, 1), Mist = new(.86f, .78f, .80f, .88f), Faint = new(.70f, .58f, .61f, .80f), Cyan = new(.82f, .10f, .14f, 1), Ink = new(.96f, .42f, .46f, 1), Crimson = new(1, .16f, .20f, 1), Amber = new(1, .76f, .34f, 1), Good = new(.46f, .92f, .72f, 1), Black = new(.032f, .008f, .012f, 1);
+    // Dark-red light on obsidian glass by default. Apply() switches accents cleanly without restarting.
+    public static Vector4 Ice = new(.97f, .94f, .95f, 1), Mist = new(.86f, .78f, .80f, .88f), Faint = new(.70f, .58f, .61f, .80f), Cyan = new(.82f, .10f, .14f, 1), Ink = new(.96f, .42f, .46f, 1), Crimson = new(1, .16f, .20f, 1), Amber = new(1, .76f, .34f, 1), Good = new(.46f, .92f, .72f, 1), Black = new(.032f, .008f, .012f, 1);
+    public static string Current { get; private set; } = "crimson";
+    public static void Apply(string? theme)
+    {
+        Current = (theme ?? "crimson").ToLowerInvariant();
+        switch (Current)
+        {
+            case "amber":
+                Cyan = new(.92f, .52f, .08f, 1); Ink = new(1f, .76f, .38f, 1); Crimson = new(1f, .62f, .12f, 1); Black = new(.032f, .018f, .006f, 1); break;
+            case "violet":
+                Cyan = new(.58f, .16f, .92f, 1); Ink = new(.80f, .56f, 1f, 1); Crimson = new(.76f, .22f, 1f, 1); Black = new(.020f, .008f, .036f, 1); break;
+            case "ghost":
+                Cyan = new(.78f, .82f, .88f, 1); Ink = new(.95f, .97f, 1f, 1); Crimson = new(1f, .24f, .28f, 1); Black = new(.016f, .018f, .022f, 1); break;
+            default:
+                Current = "crimson";
+                Cyan = new(.82f, .10f, .14f, 1); Ink = new(.96f, .42f, .46f, 1); Crimson = new(1f, .16f, .20f, 1); Black = new(.032f, .008f, .012f, 1); break;
+        }
+    }
     public static Vector4 Al(this Vector4 c, float a) => c with { W = c.W * a };
 }

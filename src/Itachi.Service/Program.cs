@@ -45,7 +45,9 @@ public sealed class Host : IDisposable
 
         // What the settings window may read and change. Changes are the owner's; models can't reach these.
         k.On("settings", _ => Task.FromResult<object?>(k.Settings.All()));
-        k.On("settings.set", a => { var n = a.Str("key")!; k.Settings.Set(n, a.Str("value") ?? "", Origin.Owner); if (n == "eye") k.Pipe.Broadcast("eye", new { kind = a.Str("value") }); if (n.StartsWith("volume") || n == "mute") k.Pipe.Broadcast("volume", Volume()); k.Events.Publish("settings.changed", new { key = n }, Origin.Owner, "settings"); return Done; });
+        k.On("settings.set", a => { var n = a.Str("key")!; var val = a.Str("value") ?? ""; k.Settings.Set(n, val, Origin.Owner); if (n == "eye") k.Pipe.Broadcast("eye", new { kind = val }); if (n == "theme") k.Pipe.Broadcast("theme", new { name = val }); if (n.StartsWith("volume") || n == "mute") k.Pipe.Broadcast("volume", Volume()); k.Events.Publish("settings.changed", new { key = n }, Origin.Owner, "settings"); return Done; });
+        k.On("turns", a => { var lim = Math.Clamp((int)(a.Num("limit") ?? 10), 1, 50); var list = k.Db.Query("SELECT who, text, lang, at FROM turns ORDER BY id DESC LIMIT $lim", new { lim }, r => new { who = r.Str("who"), text = r.Str("text"), lang = r.StrN("lang") ?? "en", at = r.Time("at") }); list.Reverse(); return Task.FromResult<object?>(list); });
+        k.On("focus", _ => Task.FromResult<object?>(k.Focus.Status()));
         k.On("status", _ => Task.FromResult<object?>(Status())); k.On("history", a => Task.FromResult<object?>(k.Guardian.History((int)(a.Num("limit") ?? 60)))); k.On("events", a => Task.FromResult<object?>(k.Events.Recent(a.Str("prefix") ?? "", (int)(a.Num("limit") ?? 50))));
         k.On("grants", _ => Task.FromResult<object?>(k.Guardian.Grants())); k.On("grants.set", a => { k.Guardian.SetGrant(a.Str("capability")!, a.Str("scope") ?? "*", a.Str("mode")!, Origin.Owner, a.Num("hours") is { } h ? TimeSpan.FromHours(h) : null); return Done; });
         k.On("capabilities", _ => Task.FromResult<object?>(Capabilities.All.Values)); k.On("usage", _ => Task.FromResult<object?>(k.Usage.Month()));
@@ -92,7 +94,7 @@ public sealed class Host : IDisposable
         if (a.Str("role") == "shell") { Desk.Own.Add((uint)a.Num("pid")!); _hidden = false; }
         if (a.Str("role") == "shell") Setup(); var animate = k.Settings.Get("startup.sequence", "full"); var quiet = k.Attention.Mode(k.Presence).Mode is not (Quiet.None or Quiet.Break);
         var wake = a.Bool("first") == true && animate != "off" && !quiet && !_greeted; if (a.Bool("first") == true && !wake && a.Str("role") == "shell") _ = Task.Delay(900).ContinueWith(_ => Greet());
-        return Task.FromResult<object?>(new { still = k.Settings.Flag("motion.reduced"), eye = k.Settings.Get("eye", "sharingan"), volume = new { @interface = k.Settings.Number("volume.interface", .7), startup = k.Settings.Number("volume.startup", .8) }, mute = k.Settings.Flag("mute"), wake, sharingan = k.Assistant.Mangekyo });
+        return Task.FromResult<object?>(new { still = k.Settings.Flag("motion.reduced"), eye = k.Settings.Get("eye", "original"), theme = k.Settings.Get("theme", "crimson"), focus = k.Focus.Status(), volume = new { @interface = k.Settings.Number("volume.interface", .7), startup = k.Settings.Number("volume.startup", .8) }, mute = k.Settings.Flag("mute"), wake, sharingan = k.Assistant.Mangekyo });
     }
 
     /// <summary>The first time, when nothing can think or speak yet, the settings window opens on its first page. Never again once it was shown.</summary>
@@ -108,15 +110,17 @@ public sealed class Host : IDisposable
         if (_greeted) return; _greeted = true; if (k.Attention.Mode(k.Presence).Mode is not (Quiet.None or Quiet.Break)) return;
         // One briefing a day. A restart is not a new morning; the plan is one question away if it is wanted again.
         var today = "brief." + k.Clock.Now.LocalDateTime.ToString("yyyyMMdd"); if (Convert.ToInt32(k.Db.Scalar("SELECT COUNT(*) FROM spoken WHERE key=$today", new { today })) > 0) return;
-        var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); k.Show(b.Scene); k.Attention.Said(today); if (k.Voice != null) _ = k.Voice.Say(b.Spoken, "en");
+        var p = k.Plan(); var b = k.Briefer.Start(p, k.Issues(p), null, null); var count = k.Work.All().Count(t => t.Actor == Actor.Owner);
+        var greet = count == 0 ? "NEURA online. Your schedule is clear today." : $"NEURA online. You have {count} open {(count == 1 ? "task" : "tasks")}. {b.Spoken}";
+        k.Show(b.Scene); k.Attention.Said(today); if (k.Voice != null) _ = k.Voice.Say(greet, "en");
     }
 
-    public void Emergency(string how) { k.Guardian.EmergencyStop(how); k.Assistant.Interrupt(); k.Pipe.Broadcast("clear"); k.Pipe.Broadcast("pointer.clear", new { now = true }); k.Pipe.Broadcast("sound", new { name = "dismiss" }); k.Show(new("notice", [new Notice("Everything is stopped. Say or type “resume” when you want me back.", "warn")], null, 12)); }
+    public void Emergency(string how) { k.Focus.Stop(); k.Guardian.EmergencyStop(how); k.Assistant.Interrupt(); k.Pipe.Broadcast("clear"); k.Pipe.Broadcast("pointer.clear", new { now = true }); k.Pipe.Broadcast("sound", new { name = "dismiss" }); k.Show(new("notice", [new Notice("Everything is stopped. Say or type “resume” when you want me back.", "warn")], null, 12)); }
 
     public async Task Run(CancellationToken outside = default)
     {
         using var all = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, outside); k.Pipe.Start(); if (Environment.GetEnvironmentVariable("NEURA_NO_KEYS") == null) _keys = new Hotkeys((0x23, () => Emergency("Ctrl+Alt+End"))); Log.Info($"core ready, pid {Environment.ProcessId}, keys {_keys?.Ready}");
-        _ = Every(TimeSpan.FromSeconds(4), Watch, all.Token); _ = Every(TimeSpan.FromSeconds(45), Think, all.Token); _ = Every(TimeSpan.FromHours(6), Care, all.Token); _ = Every(TimeSpan.FromSeconds(1), k.Reminders.Due, all.Token);
+        _ = Every(TimeSpan.FromSeconds(4), Watch, all.Token); _ = Every(TimeSpan.FromSeconds(45), Think, all.Token); _ = Every(TimeSpan.FromHours(6), Care, all.Token); _ = Every(TimeSpan.FromSeconds(1), k.Reminders.Due, all.Token); _ = Every(TimeSpan.FromSeconds(1), k.Focus.Tick, all.Token);
         _ = Every(TimeSpan.FromSeconds(60), () => k.Guardian.Halted || k.Attention.Mode(k.Presence).Mode is Quiet.Gaming or Quiet.Recording ? Task.CompletedTask : k.Connectors!.SyncAll(false, all.Token), all.Token);
         using var r = outside.Register(() => _quit.TrySetResult()); await _quit.Task; _stop.Cancel(); Log.Info("core stopped");
     }
@@ -125,14 +129,15 @@ public sealed class Host : IDisposable
 
     string[] _words = []; DateTimeOffset _wordsAt;
     /// <summary>Notices the situation. Titles stay in memory and are not stored.</summary>
-    Task Watch()
+    async Task Watch()
     {
         var now = k.Clock.Now; if (now - _wordsAt > TimeSpan.FromMinutes(5)) { _words = k.ProjectWords(); _wordsAt = now; }
         var p = k.Presence = k.Eyes.Look(_words, now); var mode = k.Attention.Mode(p).Mode; if (p.IdleSeconds > 600) _left = now;
         var heavy = mode is Quiet.Gaming or Quiet.Recording ? k.Attention.Mode(p).Why ?? "you asked for quiet" : p.RenderingNow && k.Settings.Flag("yield.render") ? "a render is running" : null;
         if (heavy != k.Local.Suspended) { k.Local.Suspend(heavy); k.Events.Publish("model.yielded", new { on = heavy != null, why = heavy }); }
         var hide = mode is Quiet.Recording or Quiet.Privacy; if (hide != _hidden) { _hidden = hide; k.Pipe.Broadcast("hide", new { on = hide }); }
-        k.Local.Trim(TimeSpan.FromMinutes(Profile.Release(k.Settings))); return Task.CompletedTask;
+        k.Local.Trim(TimeSpan.FromMinutes(Profile.Release(k.Settings)));
+        if (!k.Guardian.Halted && mode is Quiet.None or Quiet.Break) await k.Health.Check();
     }
 
     /// <summary>Once in a while: is anything going wrong, is it time for something, is the owner drifting?</summary>

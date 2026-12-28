@@ -85,10 +85,17 @@ public static class Router
     const string N = @"\d+|five|ten|fifteen|twenty|thirty|das|paanch|bees|दस|पांच|पाँच";
     static readonly (string Name, Regex Rx)[] Rules = Daily.First.Concat(new (string, string)[]
     {
-        ("settings.open", @"^(open |show |go to )?(your |itachi('s)? |the )?(settings|preferences|options|control cent(er|re))( kholo| khol do)?[.!]*$|^(सेटिंग्स?|सेटिंग) (खोलो|खोल दो)[.!]*$"),
+        ("settings.open", @"^(open |show |go to )?(your |neura('s)? |itachi('s)? |the )?(settings|preferences|options|control cent(er|re))( kholo| khol do)?[.!]*$|^(सेटिंग्स?|सेटिंग) (खोलो|खोल दो)[.!]*$"),
         ("stop", @"^(stop[.,]? stop.{0,12}|stop talking|stop|stop it|stop everything|abort|freeze|ruko|ruk jao|ruk ja|bas|bas karo|रुको|रुक जाओ|बस|बस करो)[.!]*$"),
         ("resume", @"^(resume|you can continue|start working again|phir se shuru karo)[.!]*$"),
         ("undo", @"^(undo|undo that|put it back|wapas karo|वापस करो)[.!]*$"),
+        ("focus.stop", @"^(stop|cancel|end|pause) (the )?(focus|pomodoro|timer)( mode)?[.!]*$|^(focus|timer) (band|roko|khatam)( karo)?[.!]*$|^(फोकस|टाइमर) (बंद|रोको|खत्म)( करो)?[.!]*$"),
+        ("focus.start", @"^(?:start |begin |set |do )?(?:a )?(?<n>\d{1,3})[ -]?(?:min|mins|minute|minutes|मिनट)(?: ka| ki)? (?:deep )?(?:focus|pomodoro)(?: timer| session| mode)?(?: shuru karo| lagao| start)?[.!]*$|^(?:start |begin )?(?:deep )?(?:focus|pomodoro)(?: mode| session| timer)?(?: for (?<n>\d{1,3})[ -]?(?:min|mins|minute|minutes)?)?[.!]*$|^(?:focus|pomodoro)(?: mode)? (?:shuru karo|lagao)(?: (?<n>\d{1,3}) (?:min|mins|minute|मिनट))?[.!]*$"),
+        ("report.daily", @"^(?:generate |make |create |export |save |show )?(?:me )?(?:a |my |the )?(?:today'?s |daily |day )?report[.!]*$|^(?:aaj ki |daily )?report (?:banao|bana do|nikalo|dikhao)[.!]*$|^(?:आज की |डेली )?रिपोर्ट (?:बनाओ|बना दो|दिखाओ)[.!]*$"),
+        ("clipboard", @"^(?<op>summarize|summarise|explain|fix grammar(?: in)?|proofread|improve|translate|read|check)(?: (?:my|the|this))? clipboard(?: text)?[.!]*$|^clipboard (?:ko )?(?<op>summarize|explain|fix|read|samjhao|padho)(?: karo)?[.!]*$"),
+        ("ai.switch", @"^(?:switch to|use|change (?:ai |model )?to|set (?:ai |provider )?to) (?<provider>gemini|openai|chatgpt|claude|anthropic|groq|openrouter|ollama|local)[.!]*$|^(?<provider>gemini|openai|chatgpt|claude|anthropic|groq|openrouter|ollama|local) (?:lagao|use karo|chalu karo|set karo)[.!]*$"),
+        ("routine", @"^(?:start |enable |enter |open |activate )?(?<mode>coding|study|focus) (?:mode|routine|session)[.!]*$|^(?<mode>coding|study) (?:mode )?(?:shuru karo|lagao|chalu karo)[.!]*$"),
+        ("weather.brief", @"^(?:what'?s |what is )?(?:the )?(?:weather|morning briefing|news and weather|weather today)(?: (?:in|for) (?<city>[a-zA-Z ]{2,30}))?\??[.!]*$|^(?:aaj ka )?mausam(?: kaisa hai)?\??[.!]*$|^(?:आज का )?मौसम(?: कैसा है)?\??[.!]*$"),
         ("approve", @"^(?:(?:yes|ok|okay|arre|are|bhai|haan?|ji|maine kaha(?: na)?|mene kaha|अरे|हाँ|हां|जी|ओके|भाई|मैंने कहा(?: ना)?|मैंने बोला)[, ]+)*(?:(?:approved?|go ahead|do it|allowed|allow it|permission granted|you have (?:my )?permission|kar (?:do|de|na)|karo|कर (?:दो|दे|ना)|करो)(?: na| ना| bhai| भाई| please)*|(?:(?:meri|mera|mere|taraf se|meri taraf se|मेरी|मेरी तरफ से)[, ]+)*(?:anumati|permission|parmishan|sahmati|ijaa?zat|approval|अनुमति|परमिशन|पर्मिशन|सहमति|इजाज़त|इजाजत|मंज़ूरी|मंजूरी) (?:hai|he|di|de di|dee|है|हैं|दी|दे दी|दिया|दे रहा हूँ)(?:[,.। ]+.{2,24})?)[.!।]*$"),
         ("decline", @"^(no[, ]*)?(decline|don'?t|don'?t do it|cancel that|mat karo|nahi|रहने दो|मत करो|नहीं)[.!]*$"),
         ("quiet.off", @"\b(you can (talk|speak)( again)?|unmute|(quiet|silent|do not disturb|dnd|privacy|recording|meeting|gaming) mode off|turn off (quiet|dnd|do not disturb|privacy|recording|meeting|gaming)|ab bol sakte ho)\b|(अब बोल सकते हो)"),
@@ -130,8 +137,8 @@ public static class Router
         ("help", @"^(help|what can you do|commands|(tum )?kya kar sakte ho|(तुम )?क्या कर सकते हो)\??$"),
         ("panels", @"^(please )?(?<all>close|hide|clear|dismiss|remove)( all| every)?( of)?( the| my| your)? ?(everything|all|windows|panels|screen)( please)?[.!]*$|^(?<all>sab|saari|सब|सारी) (windows? |विंडो )?(band|hata|बंद|हटा) ?(karo|kar do|o|do|करो|कर दो|ओ|दो)?[.!]*$"),
         ("panels", @"^(please )?(?<last>close|hide|dismiss)( this| that| the| the last)? (window|panel)[.!]*$|^(?<last>ye|yeh|यह|ये) (window |विंडो )?(band|hata|बंद|हटा) ?(karo|kar do|o|do|करो|कर दो|ओ|दो)?[.!]*$"),
-        ("panels", @"^(please )?(?<shut>close|hide|dismiss)( the| my)? (?<kind>system|today|knowledge|research|task|answer|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
-        ("panels", @"^(please )?(?<open>show|open)( me)?( the| my)? (?<kind>system|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
+        ("panels", @"^(please )?(?<shut>close|hide|dismiss)( the| my)? (?<kind>system|today|knowledge|research|task|answer|chats?|memory|usage|telemetry|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
+        ("panels", @"^(please )?(?<open>show|open)( me)?( the| my)? (?<kind>system|chats?|memory|usage|telemetry|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
         ("hide", @"^(hide|dismiss|go away|close( it| this)?|chhupo|hat jao|हट जाओ|that'?s all|thanks?( you)?|shukriya|dhanyavaad|धन्यवाद|शुक्रिया)[.!]*$"),
     }).Concat(Daily.Last).Concat(new (string, string)[]
     {
@@ -141,7 +148,7 @@ public static class Router
         ("knowledge", @"^(tell me about|who (is|was|are)|what (is|are|was)( an?| the)?|explain|define)\s+(?<topic>.+?)[?.!]*$|^(?<topic>.+?) (kaun (hai|the|tha|thi)|kya (hai|hota hai|hoti hai)|ke baare mein batao|ke bare me batao|कौन (है|थे|था|थी)|क्या (है|होता है|होती है)|के बारे में बताओ)[?.!।]*$"),
     }).Select(r => (r.Item1, new Regex(r.Item2.Normalize(), O))).ToArray();
 
-    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
+    static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(neura|newra|nura|न्यूरा|jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
     static readonly Regex Chain = new(@"(?<!\w)(and then|then|after that|aur phir|uske baad|और फिर|उसके बाद)(?!\w)", O);
     static readonly Regex Join = new(@"(?<!\w)(and|aur|और)(?!\w)", O);
     static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho"];

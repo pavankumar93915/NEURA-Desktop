@@ -140,9 +140,21 @@ public sealed class Answer(Engine e, Words w) : Panel(e, w)
 /// <summary>Something that needs a yes. It can be answered by voice, by key, or here.</summary>
 public sealed class Approval(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "approval"; public override string Name => "Approval"; public string Ask = "", Detail = "", Key = "";
-    public override void Build() { W = 460; H = 54 + T.Set(Ask, Role.Title, 22, W - 74, 4).H + 10 + (Detail.Length > 0 ? T.Set(Detail, Role.Body, 16, W - 74, 8).H + 14 : 0) + 74; }
-    protected override void Paint() { Head("Needs your approval"); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", "Approve", x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", "Decline", x + 142, H - 62, 130, 38, .45f); Text("or say yes or no", Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
+    public override string Id => "approval"; public override string Name => "Approval"; public string Ask = "", Detail = "", Key = ""; public float LifeSeconds = 600;
+    protected override bool Live => Age < LifeSeconds;
+    public override void Build() { W = 468; H = 56 + T.Set(Ask, Role.Title, 22, W - 74, 4).H + 10 + (Detail.Length > 0 ? T.Set(Detail, Role.Body, 16, W - 74, 8).H + 14 : 0) + 86; }
+    protected override void Paint()
+    {
+        Head("Needs your approval", "Guardian check"); float x = Right ? 28 : 34, y = 50;
+        y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10;
+        if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8);
+        Button("approve", "Approve", x, H - 72, 130, 38, .4f, true, Tone.Good);
+        Button("decline", "Decline", x + 142, H - 72, 130, 38, .45f);
+        Text("or Ctrl+Alt+Y / N", Role.Body, 13.5f, x + 286, H - 63, 140, Tone.Faint, .5f, 1);
+        float left = Math.Clamp(1 - Age / Math.Max(1, LifeSeconds), 0, 1);
+        float bw = W - 68; Line(x, H - 18, x + bw, H - 18, 2, Tone.Ice.Al(.16f));
+        Line(x, H - 18, x + bw * left, H - 18, 3, (left < .25f ? Tone.Crimson : Tone.Amber).Al(.9f), .45f);
+    }
 }
 
 /// <summary>What NEURA is doing on the computer, one honest step at a time.</summary>

@@ -207,6 +207,17 @@ public sealed partial class App
             }
             case "hide": _hidden = d.Bool("on") == true; if (_hidden) { if (_typing) Ui(() => CloseLine(true)); CloseAll(); _s.Stop(); } break;
             case "eye": _e.Original = d.Str("kind") == "original"; break;
+            case "theme": Tone.Apply(d.Str("name")); foreach (var p in _panels.ToArray()) p.Build(); break;
+            case "focus":
+            {
+                _eye.FocusLeft = (int)(d.Num("left") ?? 0); _eye.FocusTotal = (int)(d.Num("total") ?? 0);
+                _focusLabel = d.Str("label") ?? "Focus"; break;
+            }
+            case "shockwave":
+            {
+                var col = d.Str("kind") switch { "done" => Tone.Good, "ask" => Tone.Amber, "focus" => Tone.Crimson, _ => Tone.Cyan };
+                _eye.TriggerShockwave(col); break;
+            }
             case "sharingan": Sharingan(d.Bool("on") == true, d.Str("clip"), (float)(d.Num("gain") ?? .9)); break;
             case "pointer.scroll": _leaveAt = 0; _wheel = d.Bool("down") == true ? 1 : -1; _wheelAge = 0; break;
             case "pointer.move": if (_hud) Hud(false); _leaveAt = 0; _cursorFrom = _cursor ?? new(_eye.X.V, _eye.Y.V); _cursorTo = new((float)d.Num("x")!, (float)d.Num("y")!); _cursorT = 0; break;

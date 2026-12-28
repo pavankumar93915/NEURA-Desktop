@@ -16,6 +16,8 @@ public sealed class Oculus(Engine e)
     float _boot = -1, _deep = -1, _relax = -1, _turn, _run; public float Level; public bool Mine;   // Mine: the level is NEURA's voice rather than the owner's
     /// <summary>Set by whoever plays the sound; motion takes its time from what has been heard.</summary>
     public Func<double>? BootClock, DeepClock; public event Action<string>? Reached; readonly HashSet<string> _sent = [];
+    public int FocusLeft, FocusTotal; float _shock = -1; Vector4 _shockCol = Tone.Crimson;
+    public void TriggerShockwave(Vector4 color) { _shockCol = color; _shock = 0; }
     void Fire(string s) { if (_sent.Add(s)) Reached?.Invoke(s); }
 
     public void Boot(Func<double>? clock) { BootClock = clock; _boot = 0; Built = false; Deep = false; _deep = _relax = -1; _sent.Clear(); _ign.Jump(0); if (Still) { _boot = -1; Built = true; _ign.Jump(1); Fire("ignite"); Fire("travel"); Fire("ready"); } }
@@ -33,8 +35,9 @@ public sealed class Oculus(Engine e)
         if (_boot >= 0) { _boot = (float)(BootClock?.Invoke() ?? _boot + dt); if (_boot >= Cue.Ignite) { _ign.To = 1; Fire("ignite"); } if (_boot >= Cue.Travel) Fire("travel"); if (_boot >= Cue.Dock) { _boot = -1; Built = true; Fire("ready"); } }
         if (_deep >= 0) { _deep = (float)(DeepClock?.Invoke() ?? _deep + dt); if (_deep >= Cue.Peak) Fire("deep"); if (_deep >= Cue.DeepEnd) { _deep = Cue.DeepEnd; DeepClock = null; Fire("set"); } }
         if (_relax >= 0 && (_relax += dt) > Cue.RelaxEnd) _relax = -1;
-        var live = State != State.Ambient || Deep && !Parked || Hud; if (!Still && live) { _turn += dt * (Deep ? .16f : .05f + .25f * _work.V); _run += dt * (.35f + .25f * _work.V); }
-        return _boot >= 0 || Changing || _relax >= 0 || live && !Still || live || !(X.Still && Y.Still && R.Still && _pupil.Still && _voice.Still && _ign.Still && _work.Still && _look.Still && _lookY.Still);
+        if (_shock >= 0 && (_shock += dt) > .9f) _shock = -1;
+        var live = State != State.Ambient || Deep && !Parked || Hud || FocusLeft > 0; if (!Still && live) { _turn += dt * (Deep ? .16f : .05f + .25f * _work.V); _run += dt * (.35f + .25f * _work.V); }
+        return _boot >= 0 || Changing || _relax >= 0 || _shock >= 0 || FocusLeft > 0 || live && !Still || live || !(X.Still && Y.Still && R.Still && _pupil.Still && _voice.Still && _ign.Still && _work.Still && _look.Still && _lookY.Still);
     }
 
     public (float X, float Y) Gaze => (_look.V * .36f, _lookY.V * .30f); public float Turn => _turn;
@@ -148,6 +151,17 @@ public sealed class Oculus(Engine e)
             var m = Matrix4x4.CreateRotationX((1 - gb) * 2) * Matrix4x4.CreateTranslation(0, 0, (1 - gb) * 500); float o = open * 12; Ring(101 + o, thin * .8f, 0, 1, tone.Al(.50f * gb), 0, 2, m); Ring(105.5f + o, 4.5f, .06f + drift, .30f, pale.Al(.65f * gb), 0, 2, m, 0, 120); Ring(105.5f + o, 3, .62f + drift, .045f, pale.Al(.95f * gb), .35f, 2, m); Ring(105.5f + o, 3, .68f + drift, .015f, pale.Al(.95f * gb), .35f, 2, m);
         }
         if (_work.V > .01f) { Ring(101 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(101 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
+        if (FocusLeft > 0 && FocusTotal > 0)
+        {
+            float frac = Math.Clamp((float)FocusLeft / FocusTotal, 0f, 1f);
+            Ring(126 + open * 14, 2.0f, 0, 1, Tone.Ice.Al(.16f), 0, -9, I);
+            Ring(126 + open * 14, 3.8f, 0, frac, tone.Al(.95f), .75f, -10, I);
+        }
+        if (_shock >= 0 && !Still)
+        {
+            float u = Mo.Sat(_shock / .9f);
+            Ring(104 + 150 * Mo.Out(u), 3.6f * (1 - u) + .6f, 0, 1, _shockCol.Al((1 - u) * (1 - u) * .92f), .7f, -14, I);
+        }
         if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(112 + 130 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
         // Light leaves the core in a horizontal streak when Neural Core mode activates.
         if (flood > .2f && d >= 0) { float st = MathF.Max(flash, .13f * flood); e.Quad(Fx.Flare, X.V - r * 3.6f, Y.V - r * .62f, r * 7.2f, r * .9f, Tone.Crimson.Al(Mo.Sat(st * 1.1f)), new(.16f + .22f * flash, -.9f, 0, 0), z: -30 * s); }

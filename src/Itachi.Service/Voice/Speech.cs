@@ -50,7 +50,9 @@ public sealed class Ears : IDisposable
     {
         var known = File.ReadLines(Where.Kws("tokens.txt")).Select(l => l.Split(' ')[0]).ToHashSet();
         // Taken from what this model really hears across 15 voices, not from how the name is spelled.
-        string[] say = ["▁IT A CH I", "▁IT ▁A R CH I", "▁IT ▁A R CH I E", "▁IT ▁A R CH Y", "▁IT ' S ▁A R CH I", "▁IT AL CH I", "▁IT ▁TA CH I", "▁IT ▁TA UGH T CH Y", "▁IT ▁TA UGH T ▁YOU", "▁IT AL TI", "▁IT ▁A R G Y", "▁IT ▁TA UN CH Y", "▁IT ▁A CH I", "▁AT TA CH I", "▁AT TA CH Y", "▁AT TA CH E", "▁HE Y ▁AT TA CH I", "▁HE Y ▁IT ▁A R CH I", "▁E T A CH I", "▁IT ▁DA R K I",
+        string[] say = [
+            "▁N E U R A", "▁N U R A", "▁N E W R A", "▁N O R A", "▁N U R A H", "▁HE Y ▁N E U R A", "▁HE Y ▁N U R A", "▁HE Y ▁N O R A", "▁NE U R A", "▁NE R A", "▁N E R A", "▁N I R A", "▁NE U R A L",
+            "▁IT A CH I", "▁IT ▁A R CH I", "▁IT ▁A R CH I E", "▁IT ▁A R CH Y", "▁IT ' S ▁A R CH I", "▁IT AL CH I", "▁IT ▁TA CH I", "▁IT ▁TA UGH T CH Y", "▁IT ▁TA UGH T ▁YOU", "▁IT AL TI", "▁IT ▁A R G Y", "▁IT ▁TA UN CH Y", "▁IT ▁A CH I", "▁AT TA CH I", "▁AT TA CH Y", "▁AT TA CH E", "▁HE Y ▁AT TA CH I", "▁HE Y ▁IT ▁A R CH I", "▁E T A CH I", "▁IT ▁DA R K I",
             "▁JA V AS", "▁JA R VI S", "▁JA R V IS", "▁JA R V I S", "▁JA V AS T", "▁JA D A VI CE", "▁JE DI VI S", "▁JE T ▁OF ▁HIS", "▁JU D A VI CE", "▁HE Y ▁JA V AS", "▁HE Y ▁JA R VI S", "▁PA Y ▁JA V AS", "▁PA Y ▁JA R VI S"];
         return string.Join('\n', say.Where(s => s.Split(' ').All(known.Contains)).Select(s => s + (s.Contains("▁J") ? " @JARVIS" : " @NEURA")));
     }
