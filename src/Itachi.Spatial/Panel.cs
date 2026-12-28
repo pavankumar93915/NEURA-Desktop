@@ -38,7 +38,7 @@ public abstract class Panel(Engine e, Words w)
     protected virtual float Thin => .62f;
 
     /// <summary>Light drawn outside the glass has only the desktop behind it, so over a bright page it deepens instead of washing out.</summary>
-    protected Vector4 Edge(Vector4 c) => Vector4.Lerp(c, Vector4.Lerp(new(.02f, .36f, .86f, 1), new(.80f, .03f, .05f, 1), E.Crimson), Mo.Sat((_dense.V - .76f) / .12f));
+    protected Vector4 Edge(Vector4 c) => Vector4.Lerp(c, Vector4.Lerp(new(.68f, .06f, .10f, 1), new(.88f, .04f, .07f, 1), E.Crimson), Mo.Sat((_dense.V - .76f) / .12f));
     /// <summary>The light that carries a window in and then settles to a short line at its outer side.</summary>
     void Rail(float x, float rail)
     {

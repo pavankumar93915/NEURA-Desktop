@@ -1,5 +1,6 @@
 using System.Globalization;
 using System.Numerics;
+using Itachi.Core;
 using Itachi.Shell;
 
 namespace Itachi.Spatial;
@@ -19,10 +20,10 @@ public sealed class Readings
 /// </summary>
 public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
 {
-    public override string Id => "cockpit"; public float B, Cx; public bool Online, Mic; public string VoiceState = "Voice off"; public Readings R = new(); public Spring In = new(0, 7, 1);
+    public override string Id => "cockpit"; public float B, Cx; public bool Online, Mic; public string VoiceState = "Voice off"; public Readings R = new(); public new Spring In = new(0, 7, 1);
     public override void Build() { } protected override void Paint() { }
     static Vector2 V(float x, float y) => new(x, y);
-    void Plate(string key, Vector2[] p, float z = 0) { if (In.V > .02f) E.Put(Fx.Metal, E.Shape("hud." + key, () => Forge.Plate(p, 16, 2.6f)), Matrix4x4.CreateTranslation(0, 0, z), Vector4.Lerp(new(.030f, .072f, .135f, 1), new(.110f, .020f, .030f, 1), E.Crimson).Al(In.V), new(1, .62f, 0, 0)); }
+    void Plate(string key, Vector2[] p, float z = 0) { if (In.V > .02f) E.Put(Fx.Metal, E.Shape("hud." + key, () => Forge.Plate(p, 16, 2.6f)), Matrix4x4.CreateTranslation(0, 0, z), Vector4.Lerp(new(.060f, .016f, .022f, 1), new(.110f, .020f, .028f, 1), E.Crimson).Al(In.V), new(1, .62f, 0, 0)); }
     /// <summary>Both sides of the screen are the same part, mirrored.</summary>
     static Vector2[] Mirror(Vector2[] p, float w) => [.. p.Reverse().Select(q => new Vector2(w - q.X, q.Y))];
 
@@ -31,8 +32,8 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
     public void Render()
     {
         if (In.V < .004f) return; float W0 = E.W, q = In.V; W = W0; H = B; E.World = Matrix4x4.Identity; E.Alpha = 1; E.Layer(); var c = Edge(Accent); var pale = Edge(Ink); Age = 9; float cx = W0 / 2;
-        if (Dim) E.Quad(Fx.Visor, 0, 0, W0, E.H, Vector4.Lerp(new(.003f, .014f, .032f, 1), new(.030f, .001f, .005f, 1), E.Crimson).Al(q), new(.58f, .955f, 0, 0));
-        else { void Shade(float x, float y, float w, float h, int side) => E.Quad(Fx.Shade, x, y, w, h, Vector4.Lerp(new(.004f, .030f, .080f, 1), new(.070f, .004f, .012f, 1), E.Crimson).Al(.90f * q), new(side, 0, 0, 0)); Shade(0, 0, W0, 70, 0); Shade(0, B - 130, W0, 130, 1); Shade(0, 0, 70, B, 2); Shade(W0 - 70, 0, 70, B, 3); }
+        if (Dim) E.Quad(Fx.Visor, 0, 0, W0, E.H, Vector4.Lerp(new(.022f, .004f, .006f, 1), new(.036f, .003f, .006f, 1), E.Crimson).Al(q), new(.58f, .955f, 0, 0));
+        else { void Shade(float x, float y, float w, float h, int side) => E.Quad(Fx.Shade, x, y, w, h, Vector4.Lerp(new(.042f, .006f, .010f, 1), new(.075f, .004f, .012f, 1), E.Crimson).Al(.90f * q), new(side, 0, 0, 0)); Shade(0, 0, W0, 70, 0); Shade(0, B - 130, W0, 130, 1); Shade(0, 0, 70, B, 2); Shade(W0 - 70, 0, 70, B, 3); }
 
         // The frame is the nearest thing to you, so it moves most when you look around. It comes in from outside the screen.
         float o = (1 - Mo.Out(q)) * 90; var near = new Vector2(-Lean.X * 9, -Lean.Y * 6);
@@ -42,7 +43,7 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         for (int s = 0; s < 2; s++)
         {
             var m = s == 1; Vector2[] P(Vector2[] p) => m ? Mirror(p, W0) : p; var move = new Vector2((m ? o : -o) + near.X, near.Y + o * .3f); E.World = Matrix4x4.CreateTranslation(move.X, move.Y, 0);
-            E.Put(Fx.Metal, E.Shape(m ? "rim.r" : "rim.l", () => Forge.Rim(P(inn), P(ext), Cut)), Matrix4x4.Identity, Vector4.Lerp(new(.012f, .022f, .040f, 1), new(.044f, .010f, .014f, 1), E.Crimson).Al(q), new(1, .85f, 0, 0), new(1, 0, 0, 0));
+            E.Put(Fx.Metal, E.Shape(m ? "rim.r" : "rim.l", () => Forge.Rim(P(inn), P(ext), Cut)), Matrix4x4.Identity, Vector4.Lerp(new(.028f, .010f, .014f, 1), new(.048f, .010f, .014f, 1), E.Crimson).Al(q), new(1, .85f, 0, 0), new(1, 0, 0, 0));
             void L(float x0, float y0, float x1, float y1, float th, Vector4 cc, float glow = 0, float dash = 0) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } Line(x0, y0, x1, y1, th, cc.Al(q), glow, Mo.Sat(q * 1.2f), dash, z: -36); }
             // A lamp is a white core, its colour around it, and the light it throws on the metal.
             void Lamp(float x0, float y0, float x1, float y1, float th, float spill) { if (m) { x0 = W0 - x0; x1 = W0 - x1; } float mx = (x0 + x1) / 2, my = (y0 + y1) / 2, len = Vector2.Distance(new(x0, y0), new(x1, y1)), r = len * .5f + spill; E.Quad(Fx.Glow, mx - r, my - r, r * 2, r * 2, Accent.Al(.42f * q), z: -35); Line(x0, y0, x1, y1, th + 2.4f, Accent.Al(.95f * q), .7f, z: -36); Line(x0, y0, x1, y1, th * .45f, Vector4.Lerp(Ink, Tone.Ice, .35f).Al(q), .35f, z: -37); }
@@ -58,7 +59,7 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         E.World = Matrix4x4.Identity; E.Alpha = 1;
     }
 
-    void Clock(float q, Vector4 c, Vector4 pale)
+    new void Clock(float q, Vector4 c, Vector4 pale)
     {
         float cx = E.W / 2f, y = -(1 - Mo.Out(q)) * 90; E.World = Matrix4x4.CreateTranslation(-Lean.X * 6, y - Lean.Y * 4, 0); E.Layer(); E.Alpha = q;
         Plate("crown", [V(cx - 214, 0), V(cx + 214, 0), V(cx + 180, 27), V(cx - 180, 27)]); E.Quad(Fx.Glass, cx - 150, 30, 300, 92, Tone.Ice, new(1, 2, Dense, 22), new(300, 92, .8f, 0));
@@ -75,13 +76,13 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
         else Tag(E.W - 262, Online ? "\uE701" : "\uEB55", Online ? "Core connected" : "Core not running", Online ? Ink : Tone.Amber, true); E.Alpha = 1;
     }
 
-    /// <summary>The dial round the eye. Its outer scale is the twelve hours and its inner one the sixty minutes, so it tells the real time.</summary>
+    /// <summary>The dial round the core. Its outer scale is the twelve hours and its inner one the sixty minutes, so it tells the real time.</summary>
     public static float Size(float r) => Math.Min(r / 120, 1.34f);
     public void Dial(float x, float y, float r, float gx, float gy, float turn)
     {
         if (In.V < .01f) return; float q = Mo.Out(In.V), s = Size(r); var c = Edge(Accent); var pale = Edge(Ink); E.Layer(); E.Alpha = In.V; var lean = Matrix4x4.CreateRotationY(-gx * .55f) * Matrix4x4.CreateRotationX(gy * .55f);
         void At(float z, float spin = 0) => E.World = Matrix4x4.CreateRotationZ(spin) * Matrix4x4.CreateScale(s * (1 + (1 - q) * .5f)) * Matrix4x4.CreateTranslation(0, 0, z * s) * lean * Matrix4x4.CreateTranslation(x, y, 0); var n = DateTime.Now; float min = (n.Minute + n.Second / 60f) / 60, hr = (n.Hour % 12 + min) / 12;
-        At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.004f, .085f, .230f, 1), new(.150f, .006f, .016f, 1), E.Crimson).Al((Dim ? .16f : .46f) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
+        At(70); E.Quad(Fx.Disc, -262, -262, 524, 524, Vector4.Lerp(new(.110f, .008f, .016f, 1), new(.165f, .006f, .014f, 1), E.Crimson).Al((Dim ? .18f : .46f) * Mo.Sat(Dense * 1.1f)), new(256, 1, 0, 0), new(524, 0, 0, 0), z: 2);
         Arc(0, 0, 238, 1.2f, 0, 1, c.Al(.75f), .1f); Arc(0, 0, 231, 9, 0, 1, c.Al(.55f), 0, ticks: 144); Arc(0, 0, 231, 11, 0, 1, pale.Al(.95f), 0, ticks: 12);
         At(45); Arc(0, 0, 206, 1.1f, 0, 1, c.Al(.45f)); Arc(0, 0, 206, 3.2f, 0, min, pale.Al(.85f), .15f); Arc(0, 0, 198, 5, 0, 1, c.Al(.50f), 0, ticks: 60);
         At(45, hr * MathF.Tau); Line(0, -222, 0, -246, 4, Edge(Tone.Ice), .5f); At(45, min * MathF.Tau); Line(0, -196, 0, -212, 3, Edge(Tone.Ice), .5f);
@@ -96,8 +97,8 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
 public sealed class Dock(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
 {
     public override string Id => "dock"; protected override bool AlwaysClose => false; float _hot; int _over = -1;
-    static readonly (string Id, string Icon, string Name)[] Items = [("talk", "\uE720", "Talk"), ("type", "\uE765", "Type"), ("show.today", "\uE787", "Today"), ("show.vitals", "\uE9D9", "System"), ("show.drives", "\uEDA2", "Storage"), ("show.links", "\uE71B", "Accounts"), ("deep", "\uE7B3", "Sharingan"), ("review", "\uE713", "Controls"), ("hud", "\uE711", "Close")];
-    public override void Build() { W = 792; H = 92; Framed = false; } protected override (float X, float Y) CloseAt => (-900, -900);
+    static readonly (string Id, string Icon, string Name)[] Items = [("talk", "\uE720", "Talk"), ("type", "\uE765", "Type"), ("show.today", "\uE787", "Today"), ("show.vitals", "\uE9D9", "System"), ("show.drives", "\uEDA2", "Storage"), ("show.links", "\uE71B", "Accounts"), ("show.neura", "\uE950", "Telemetry"), ("deep", "\uE7B3", "Neural Core"), ("review", "\uE713", "Controls"), ("hud", "\uE711", "Close")];
+    public override void Build() { W = 880; H = 92; Framed = false; } protected override (float X, float Y) CloseAt => (-900, -900);
     protected override bool Live => _hot > .001f && _hot < .999f;
     protected override void Paint()
     {
@@ -106,7 +107,7 @@ public sealed class Dock(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
         for (int i = 0; i < Items.Length; i++)
         {
             var (id, icon, name) = Items[i]; if (id == "deep" && E.Original) name = "Deep focus"; float x = 16 + i * cw, cx = x + cw / 2, d = -.2f + i * .05f, s = Show(d, .35f); Touches.Add(new(id, x, 4, cw, H - 8)); var lit = on(id); var hot = i == over; float up = hot ? Mo.Out(_hot) : 0, z = -8 - 26 * up; if (s <= 0) continue;
-            E.Quad(Fx.Disc, cx - 23, 14, 46, 46, Vector4.Lerp(new(.010f, .080f, .190f, 1), new(.180f, .014f, .030f, 1), E.Crimson).Al(.9f * s), new(21, 0, 0, 0), new(46, 0, 0, 0), z: z); Arc(cx, 37, 21, lit || hot ? 2.2f : 1.2f, 0, Mo.Out(s), (lit ? Ink : Accent).Al(lit || hot ? s : .6f * s), .08f + .25f * up, z: z); if (lit) Line(cx - 13, 85, cx + 13, 85, 2.4f, Ink.Al(s), .4f, z: -5); if (hot) Arc(cx, 37, 25.5f, 3, _hot * .25f, .6f, Ink.Al(up), .3f, z: z);
+            E.Quad(Fx.Disc, cx - 23, 14, 46, 46, Vector4.Lerp(new(.090f, .012f, .018f, 1), new(.180f, .014f, .024f, 1), E.Crimson).Al(.9f * s), new(21, 0, 0, 0), new(46, 0, 0, 0), z: z); Arc(cx, 37, 21, lit || hot ? 2.2f : 1.2f, 0, Mo.Out(s), (lit ? Ink : Accent).Al(lit || hot ? s : .6f * s), .08f + .25f * up, z: z); if (lit) Line(cx - 13, 85, cx + 13, 85, 2.4f, Ink.Al(s), .4f, z: -5); if (hot) Arc(cx, 37, 25.5f, 3, _hot * .25f, .6f, Ink.Al(up), .3f, z: z);
             Text(icon, Role.Icon, 20, cx - 30, 27, 60, lit || hot ? Tone.Ice : Ink, d, 1, z - 3, center: true, hot: 0); Text(name, Role.Label, 13.5f, cx - 50, 63, 100, lit || hot ? Tone.Ice : Tone.Mist, d + .05f, 1, -4, center: true, hot: 0);
         }
     }
@@ -195,29 +196,85 @@ public sealed class LinksPanel(Engine e, Words w) : Panel(e, w)
     }
 }
 
+/// <summary>Live NEURA Core status & animated mini neural lattice. Shows only real state reported by NeuraCore.</summary>
+public sealed class NeuraCorePanel(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "neura"; public override string Name => "NEURA Core";
+    public bool Online, Deep, Halted, HistoryIntact = true, Turning = true;
+    public string Mode = "–", Autonomy = "–", Model = "–";
+    public int MemoryMb, Pending;
+    protected override bool Live => Turning;
+    public override void Build() { W = 440; H = 196; }
+    protected override void Paint()
+    {
+        Head("NEURA CORE", Online ? (Halted ? "Halted" : "Active") : "Offline");
+        float q = Show(.1f, .45f), cx = 64, cy = 114, rad = 34;
+        float t = Still ? 0 : E.Time * (Deep ? 1.15f : .45f);
+        var c = Halted ? Tone.Amber : Online ? Accent : Tone.Faint;
+        // Mini 8-node neural ring inside the panel
+        Arc(cx, cy, rad, 1.3f, 0, Mo.Out(q), c.Al(q * .55f), .25f);
+        Arc(cx, cy, rad - 10, 1.0f, -t * .35f, .65f, Ink.Al(q * .7f), .3f);
+        for (int i = 0; i < 8; i++)
+        {
+            float a = i * MathF.Tau / 8 + t * .4f;
+            float nx = cx + MathF.Cos(a) * rad, ny = cy + MathF.Sin(a) * rad;
+            float b = (i + 3) % 8 * MathF.Tau / 8 + t * .4f;
+            if (i % 2 == 0) Line(nx, ny, cx + MathF.Cos(b) * rad, cy + MathF.Sin(b) * rad, .9f, c.Al(q * .35f));
+            Dot(nx, ny, i % 2 == 0 ? 3.2f : 2.1f, (i % 2 == 0 ? Tone.Ice : Ink).Al(q), .4f);
+        }
+        Dot(cx, cy, Deep ? 7.5f : 5.2f, c.Al(q), .7f);
+
+        float rx = 126, rw = W - rx - 20;
+        void Row(float y, string label, string val, Vector4 ink)
+        {
+            Text(label, Role.Label, 13.5f, rx, y, 130, Tone.Faint, .1f, 1, hot: 0);
+            Text(val, Role.Label, 14, rx + 124, y, rw - 124, ink, .12f, 1, right: true, hot: 0);
+        }
+        Row(62, "Neural state", Mode, Deep ? Tone.Crimson : Tone.Ice);
+        Row(88, "Autonomy", Autonomy, Online ? Ink : Tone.Faint);
+        Row(114, "Local model", Model, Model == "Running" ? Tone.Good : Tone.Mist);
+        Row(140, "Ledger chain", Online ? (HistoryIntact ? "Verified" : "Broken") : "–", !Online ? Tone.Faint : HistoryIntact ? Tone.Good : Tone.Crimson);
+        Row(166, "Core memory", Online ? $"{MemoryMb} MB" + (Pending > 0 ? $" · {Pending} pending" : "") : "–", Pending > 0 ? Tone.Amber : Tone.Mist);
+    }
+}
+
 public sealed partial class App
 {
-    readonly Readings _read = new(); Cockpit _pit = null!; bool _hud; (string, string)[] _links = []; double _hudSince; static readonly string[] LeftSide = ["vitals", "cores", "voice"], RightSide = ["today", "drives", "links"];
+    readonly Readings _read = new(); Cockpit _pit = null!; bool _hud; (string, string)[] _links = []; double _hudSince; static readonly string[] LeftSide = ["vitals", "cores", "voice"], RightSide = ["today", "neura", "drives", "links"];
+    (bool Halted, bool Intact, string Autonomy, string Model, int MemMb, int Pending) _coreInfo = (false, true, "–", "–", 0, 0);
     static bool Fixed(string id) => id == "dock" || LeftSide.Contains(id) || RightSide.Contains(id);
     string Key(string id) => _hud && Fixed(id) ? "hud:" + id : id;
 
     void Hud(bool on)
     {
         if (_hud == on) return; _hud = on; _hudSince = _now; _eye.Hud = on; _pit.In.To = on ? 1 : 0; if (_still) _pit.In.Jump(on ? 1 : 0);
-        if (on) { foreach (var p in _panels) if (p is not Approval) p.Dismiss(); _s.Play("activate", .8f); Open(new Dock(_e, _t, Lit)); foreach (var id in new[] { "vitals", "drives", "cores", "links", "voice" }) Widget(id); if (_live && !_online) _askBy = _now + 25; else Demo("today"); }
+        if (on) { foreach (var p in _panels) if (p is not Approval) p.Dismiss(); _s.Play("activate", .8f); Open(new Dock(_e, _t, Lit)); foreach (var id in new[] { "vitals", "drives", "cores", "links", "voice", "neura" }) Widget(id); if (_live && !_online) _askBy = _now + 25; else Demo("today"); }
         else { foreach (var p in _panels) if (p.Leaving < 0) p.Dismiss(); _s.Play("dismiss"); }
         Rects(); Home();
     }
     bool Lit(string id) => id switch { "deep" => _eye.Deep, "type" => _typing, "talk" => _mic || _eye.State == State.Listening && !_preview, "review" => Of("review") is { Leaving: < 0 }, "hud" => false, _ when id.StartsWith("show.") => Of(id[5..]) is { Leaving: < 0 }, _ => false };
     bool Widget(string id)
     {
-        Panel? p = id switch { "vitals" => new VitalsPanel(_e, _t, _read), "cores" => new CoresPanel(_e, _t, _read), "drives" => new DrivesPanel(_e, _t, _read), "voice" => new VoicePanel(_e, _t), "links" => new LinksPanel(_e, _t) { Items = _links }, _ => null };
-        if (p == null) return false; Open(p); if (id == "links") _ = Links(); return true;
+        Panel? p = id switch { "vitals" => new VitalsPanel(_e, _t, _read), "cores" => new CoresPanel(_e, _t, _read), "drives" => new DrivesPanel(_e, _t, _read), "voice" => new VoicePanel(_e, _t), "links" => new LinksPanel(_e, _t) { Items = _links }, "neura" => new NeuraCorePanel(_e, _t), _ => null };
+        if (p == null) return false; Open(p); if (id is "links" or "neura") _ = Links(); return true;
     }
     async Task Links()
     {
         if (!_online) return;
-        try { var s = await _core.Call("status"); if (!s.TryGetProperty("connectors", out var c)) return; var l = c.EnumerateArray().Select(x => (x.GetProperty("id").GetString() ?? "", x.GetProperty("state").GetString() ?? "")).ToArray(); Draw(() => { _links = l; if (Of("links") is LinksPanel { Leaving: < 0 } p && p.Items.Length != l.Length) { p.Items = l; p.Build(); Touch(p); Flow(); } else if (Of("links") is LinksPanel q) q.Items = l; }); }
+        try
+        {
+            var s = await _core.Call("status");
+            var halted = s.Bool("halted") == true; var intact = s.Bool("historyIntact") != false;
+            var auto = s.Str("autonomy") ?? "–"; if (auto.Length > 0) auto = char.ToUpperInvariant(auto[0]) + auto[1..];
+            var model = s.TryGetProperty("localModel", out var lm) ? (lm.Bool("running") == true ? "Running" : lm.Bool("available") == true ? "Ready" : "Not installed") : "–";
+            var mem = (int)(s.Num("memoryMb") ?? 0); var pend = s.TryGetProperty("pending", out var pd) && pd.ValueKind == System.Text.Json.JsonValueKind.Array ? pd.GetArrayLength() : 0;
+            var l = s.TryGetProperty("connectors", out var c) ? c.EnumerateArray().Select(x => (x.GetProperty("id").GetString() ?? "", x.GetProperty("state").GetString() ?? "")).ToArray() : _links;
+            Draw(() =>
+            {
+                _coreInfo = (halted, intact, auto, model, mem, pend); _links = l;
+                if (Of("links") is LinksPanel { Leaving: < 0 } p && p.Items.Length != l.Length) { p.Items = l; p.Build(); Touch(p); Flow(); } else if (Of("links") is LinksPanel q) q.Items = l;
+            });
+        }
         catch (Exception e) { Log.Error("links", e); }
     }
 
@@ -255,10 +312,11 @@ public sealed partial class App
     {
         // Left alone for half a minute the cockpit stops moving and only its readings change, so it costs next to nothing to leave open.
         if (_hud && (_eye.State != State.Ambient || _eye.Deep && !_held || _panels.Any(p => p.Hover || p.Held))) _hudSince = _now; _eye.Hud = _hud && _now - _hudSince < 30;
-        _pit.In.Step(dt); _pit.B = _work.Bottom; _pit.Online = _online; _pit.Mic = _mic; _pit.R = _read; _pit.VoiceState = _wakeOn ? "Say “Jarvis”" : "Microphone closed"; _pit.SettleDense(dt); var (lx, ly) = _eye.Gaze; _pit.Lean = _still ? default : new(lx / .36f, ly / .30f); if (_pit.Dim) _pit.Luma = 0; foreach (var p in _panels) p.Drift = _hud ? _pit.Lean * (p.Id == "dock" ? new Vector2(-5, -3) : Fixed(p.Id) ? new Vector2(-7, -5) : new Vector2(-12, -7)) : default;
+        _pit.In.Step(dt); _pit.B = _work.Bottom; _pit.Online = _online; _pit.Mic = _mic; _pit.R = _read; _pit.VoiceState = _wakeOn ? "Say “NEURA”" : "Microphone closed"; _pit.SettleDense(dt); var (lx, ly) = _eye.Gaze; _pit.Lean = _still ? default : new(lx / .36f, ly / .30f); if (_pit.Dim) _pit.Luma = 0; foreach (var p in _panels) p.Drift = _hud ? _pit.Lean * (p.Id == "dock" ? new Vector2(-5, -3) : Fixed(p.Id) ? new Vector2(-7, -5) : new Vector2(-12, -7)) : default;
         // Every window turns toward the viewer from where it stands, so one the owner moves stays part of the same curve.
         if (_hud) foreach (var p in _panels) if (p.Id != "dock" && Fixed(p.Id)) { p.Yaw = Math.Clamp((p.X.V + p.W / 2 - _w / 2f) / _w * .80f, -.32f, .32f); p.Pitch = (p.Y.V + p.H / 2 - Bottom * .47f) / Bottom * .42f; }
-        if (Of("voice") is VoicePanel v) { v.Open_ = _mic; v.Active = _eye.State is State.Listening or State.Speaking; v.State_ = _eye.State switch { State.Listening => "Listening", State.Thinking => "Thinking", State.Speaking => "Speaking", _ => _online ? "Ready" : "Core not running" }; v.Note = _preview && v.Active ? "Preview, not real sound" : _wakeOn ? "Say “Jarvis”, or press Ctrl+Alt+V" : "Ctrl+Alt+V to talk, " + (_typeKey == "Type" ? "or press Type" : _typeKey + " to type"); }
+        if (Of("voice") is VoicePanel v) { v.Open_ = _mic; v.Active = _eye.State is State.Listening or State.Speaking; v.State_ = _eye.State switch { State.Listening => "Listening", State.Thinking => "Thinking", State.Speaking => "Speaking", _ => _online ? "Ready" : "Core not running" }; v.Note = _preview && v.Active ? "Preview, not real sound" : _wakeOn ? "Say “NEURA”, or press Ctrl+Alt+V" : "Ctrl+Alt+V to talk, " + (_typeKey == "Type" ? "or press Type" : _typeKey + " to type"); }
         var turning = _eye.Hud && !_still; if (Of("cores") is CoresPanel c) c.Turning = turning; if (Of("vitals") is VitalsPanel g) g.Turning = turning; if (Of("drives") is DrivesPanel d) d.Turning = turning;
+        if (Of("neura") is NeuraCorePanel np) { np.Turning = turning; np.Online = _online; np.Deep = _eye.Deep; np.Halted = _coreInfo.Halted; np.HistoryIntact = _coreInfo.Intact; np.Autonomy = _coreInfo.Autonomy; np.Model = _coreInfo.Model; np.MemoryMb = _coreInfo.MemMb; np.Pending = _coreInfo.Pending; np.Mode = _eye.Deep ? "Neural Core" : _eye.State.ToString(); }
     }
 }

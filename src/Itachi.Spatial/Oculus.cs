@@ -50,19 +50,36 @@ public sealed class Oculus(Engine e)
         if (d >= 0) { foreach (var k in Cue.DeepCage.Append(Cue.Unlock)) knock += Mo.Knock(d, k) * .7f; knock += Mo.Knock(d, Cue.Peak) * 1.8f; } if (_relax >= 0) knock += Mo.Knock(_relax, Cue.RelaxLock);
         e.Sweep = 9; e.Crimson = flood; if (Still) knock = 0;
 
-        var sway = Still ? 0 : MathF.Sin(_turn * 2.2f) * .07f * (State != State.Ambient || Deep ? 1 : 0); var tone = Vector4.Lerp(Tone.Cyan, Tone.Crimson, flood); var pale = Vector4.Lerp(Tone.Ink, new(1, .62f, .56f, 1), flood);
+        var sway = Still ? 0 : MathF.Sin(_turn * 2.2f) * .07f * (State != State.Ambient || Deep ? 1 : 0);
+        var breathe = Still ? 0 : (.5f + .5f * MathF.Sin(_run * (State == State.Thinking ? 4.4f : 1.7f))) * (State != State.Ambient || Deep || Hud ? 1 : 0);
+        var tone = Vector4.Lerp(Tone.Cyan, Tone.Crimson, flood); var pale = Vector4.Lerp(Tone.Ink, new(1, .62f, .58f, 1), flood);
         float gx = _look.V * .36f + sway * .5f, gy = _lookY.V * .30f; var pose = Matrix4x4.CreateScale(s) * Matrix4x4.CreateRotationY(-gx * .85f + knock * .05f) * Matrix4x4.CreateRotationX(gy * .85f + knock * .035f) * Matrix4x4.CreateTranslation(X.V + knock * 1.2f * s * 2, Y.V, knock * 14 * s);
         e.Layer(); float lit = _ign.V, presence = boot ? Mo.Sat(t / .35f) : 1;
-        // Something for light to sit against when the desktop behind is white.
-        e.Quad(Fx.Disc, X.V - r * 2.1f, Y.V - r * 2.1f, r * 4.2f, r * 4.2f, Vector4.Lerp(Hud ? new(.006f, .070f, .190f, 1) : Tone.Black, new(.22f, .008f, .020f, 1), flood).Al((small ? .85f : .96f) * presence), new(r * 2.05f, 1, 0, 0), new(r * 4.2f, 0, 0, 0));
-        e.Quad(Fx.Glow, X.V - r * 2.6f, Y.V - r * 2.6f, r * 5.2f, r * 5.2f, tone.Al(.16f * lit * presence + .22f * flood));
+        // Obsidian backing disc so crimson light reads cleanly over bright desktop windows.
+        e.Quad(Fx.Disc, X.V - r * 2.1f, Y.V - r * 2.1f, r * 4.2f, r * 4.2f, Vector4.Lerp(Hud ? new(.060f, .010f, .014f, 1) : Tone.Black, new(.18f, .010f, .018f, 1), flood).Al((small ? .86f : .96f) * presence), new(r * 2.05f, 1, 0, 0), new(r * 4.2f, 0, 0, 0));
+        e.Quad(Fx.Glow, X.V - r * 2.6f, Y.V - r * 2.6f, r * 5.2f, r * 5.2f, tone.Al((.18f + .08f * breathe) * lit * presence + .24f * flood));
         if (flash > .004f) e.Quad(Fx.Glow, X.V - r * 4.2f, Y.V - r * 4.2f, r * 8.4f, r * 8.4f, tone.Al(flash * .55f));
 
         void Ring(float rad, float w, float start, float sweepT, Vector4 c, float glow, float z, Matrix4x4 m, float tail = 0, float ticks = 0) { if (c.W < .003f) return; float q = (rad + w + 12) * 2; e.Put(Fx.Arc, e.Shape("unit", () => [new(new(-.5f, -.5f, 0), -Vector3.UnitZ, new(0, 0)), new(new(.5f, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(-.5f, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(-.5f, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(.5f, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(.5f, .5f, 0), -Vector3.UnitZ, new(1, 1))]), Matrix4x4.CreateScale(q, q, 1) * Matrix4x4.CreateTranslation(0, 0, z) * m * pose, c, new(rad, w, start, sweepT), new(q, glow, tail, 0), new(ticks, 0, 0, 0)); }
+        void Seg(Vector3 a, Vector3 b, float th, Vector4 c, float glow = .3f) { if (c.W < .004f) return; var d0 = b - a; float len = MathF.Sqrt(d0.X * d0.X + d0.Y * d0.Y); if (len < .5f) return; float ang = MathF.Atan2(d0.Y, d0.X); e.Put(Fx.Line, e.Shape("neura.seg", () => [new(new(0, -.5f, 0), -Vector3.UnitZ, new(0, 0)), new(new(1, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(0, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(0, .5f, 0), -Vector3.UnitZ, new(0, 1)), new(new(1, -.5f, 0), -Vector3.UnitZ, new(1, 0)), new(new(1, .5f, 0), -Vector3.UnitZ, new(1, 1))]), Matrix4x4.CreateScale(len, 12, 1) * Matrix4x4.CreateRotationZ(ang) * Matrix4x4.CreateTranslation(a.X, a.Y, (a.Z + b.Z) * .5f), c, new(1, glow, 0, 0), new(len, 12, th, 0)); }
         Matrix4x4 I = Matrix4x4.Identity; float thin = small ? 3.2f : MathF.Max(1.1f, 1.25f / s), drift = _turn * .10f;
 
-        void Solid(string key, Func<Vtx[]> make, Matrix4x4 m, float al = 1, float glow = 0) { if (al > .01f) e.Put(Fx.Metal, e.Shape(key, make), m * pose, Vector4.Lerp(new(.030f, .066f, .120f, 1), new(.100f, .018f, .026f, 1), flood).Al(al), new(1, .62f, glow, 0)); }
-        // Two tilted orbits. The far half of each is drawn now and the near half after the ball, so they really go around it.
+        void Solid(string key, Func<Vtx[]> make, Matrix4x4 m, float al = 1, float glow = 0) { if (al > .01f) e.Put(Fx.Metal, e.Shape(key, make), m * pose, Vector4.Lerp(new(.060f, .016f, .022f, 1), new(.110f, .018f, .024f, 1), flood).Al(al), new(1, .62f, glow, 0)); }
+
+        // NEURA synaptic pulse rings: expand outward only when actively listening, thinking, speaking, or in Neural Core mode.
+        float active = Math.Max(flood * .85f, Math.Max(_work.V, _voice.V * (.35f + Level * .65f)));
+        if (active > .04f && !Still && !small)
+        {
+            for (int p = 0; p < 2; p++)
+            {
+                float u = (_run * (.38f + .28f * _work.V) + p * .5f) % 1;
+                float pr = 108 + u * (96 + 38 * flood);
+                float pa = (1 - u) * (1 - u) * active * .34f;
+                Ring(pr, 1.4f + (1 - u) * 1.4f, 0, 1, tone.Al(pa), .45f, -12, I);
+            }
+        }
+
+        // Two tilted orbits. The far half is drawn now and the near half after the core, so they really go around it.
         float swing = d >= 0 ? Mo.Ease((d - .3f) / 1.2f) : back; void Orbits(bool near)
         {
             if (swing < .01f || small) return; for (int i = 0; i < 2; i++)
@@ -83,7 +100,7 @@ public sealed class Oculus(Engine e)
             var m = Matrix4x4.CreateRotationY(away * (i % 2 == 0 ? 1.9f : -1.9f)) * Matrix4x4.CreateTranslation(0, 0, away * (i == 1 ? 900 : -760)) * Matrix4x4.CreateRotationZ((open * DeepTurn[i] + away * 60) * MathF.PI / 180 + drift * MathF.Tau * (i == 1 ? -1 : 1) * .5f); float rad = 86 + open * (3 + i * 3);
             if (small) Ring(rad, 11, st, sw, tone.Al(q * .85f), .1f + .9f * hot, -2, m); else { Solid("seg" + i, () => Forge.Arc(81, 94, -5, 8, a0 + 5, a1 - 5, 2.2f), Matrix4x4.CreateScale(rad / 86, rad / 86, 1) * Matrix4x4.CreateTranslation(0, 0, 10 + i * 8 + open * (i - 1) * 16) * m, q, .25f * hot); float zz = 4.4f + i * 8 + open * (i - 1) * 16; Ring(rad + 2, 3.4f, st + .012f, sw - .024f, tone.Al(q * (.85f + .15f * hot)), .45f + .9f * hot, zz, m); Ring(rad - 4, thin, st + .012f, sw - .024f, pale.Al(q * .7f), 0, zz, m); }
         }
-        // The ball itself faces you; only what is inside it turns.
+        // The core itself faces you; only what is inside it turns.
         float lens = boot ? Mo.Seat(t, Cue.Lens, .34f) : 1;
         if (lens > 0)
         {
@@ -91,6 +108,40 @@ public sealed class Oculus(Engine e)
             e.Quad(Fx.Iris, X.V - er + knock * 1.6f * s, Y.V - er, er * 2, er * 2, new((turn * MathF.Tau + _turn * .8f) % MathF.Tau, gx, gy, lens), new(lit, pupil, flood, Level * _voice.V), new(_turn, flash, lens, blur), new(Mark(0), Mark(1), Mark(2), melt));
         }
         if (small) { if (_work.V > .01f) Ring(86, 6, _run % 1, -.2f, Tone.Ice.Al(_work.V), .9f, -4, I, 1); return; }
+
+        // NEURA Neural Constellation: 12 nodes around the core connected by synapse filaments with traveling signal packets when thinking or in Neural Core mode.
+        float net = Math.Max(_work.V, flood * .95f);
+        if (net > .04f)
+        {
+            const int N = 12; float nr = 132 + open * 16; var pts = new Vector3[N];
+            for (int i = 0; i < N; i++)
+            {
+                float a = i * MathF.Tau / N + _turn * .55f * (Deep ? 1.25f : .7f);
+                float bob = Still ? 0 : MathF.Sin(_run * 2.4f + i * 1.3f) * 4.5f;
+                pts[i] = Vector3.Transform(new(MathF.Cos(a) * (nr + bob), MathF.Sin(a) * (nr + bob), -6), pose);
+            }
+            for (int i = 0; i < N; i++)
+            {
+                var p0 = pts[i]; var p1 = pts[(i + 5) % N];
+                if (i % 2 == 0 || flood > .2f) Seg(p0, p1, MathF.Max(.9f, 1.2f * s), tone.Al(net * (i % 2 == 0 ? .28f : .16f)), .25f);
+                float q = 3.6f * s * (1 + .35f * (i % 3 == 0 ? breathe : 0));
+                e.Quad(Fx.Disc, p0.X - q, p0.Y - q, q * 2, q * 2, pale.Al(net * .85f), new(q * .85f, .5f, 0, 0), new(q * 2, 0, 0, 0), z: -8);
+                if (i % 3 == 0) e.Quad(Fx.Glow, p0.X - q * 3.8f, p0.Y - q * 3.8f, q * 7.6f, q * 7.6f, tone.Al(net * .42f), z: -7);
+            }
+            if (!Still)
+            {
+                for (int k = 0; k < 3; k++)
+                {
+                    int src = (int)((_run * (1.2f + .9f * flood) + k * 4) % N);
+                    float frac = ((_run * (1.2f + .9f * flood) + k * 4) % 1f);
+                    var pkt = Vector3.Lerp(pts[src], pts[(src + 5) % N], Mo.Ease(frac));
+                    float pq = 4.6f * s;
+                    e.Quad(Fx.Disc, pkt.X - pq, pkt.Y - pq, pq * 2, pq * 2, Tone.Ice.Al(net), new(pq * .8f, .4f, 0, 0), new(pq * 2, 0, 0, 0), z: -10);
+                    e.Quad(Fx.Glow, pkt.X - pq * 4.5f, pkt.Y - pq * 4.5f, pq * 9f, pq * 9f, tone.Al(net * .85f), z: -9);
+                }
+            }
+        }
+
         // Outside: one full hairline, a scale on part of it, and two lights that travel only while something is happening.
         if (gb > 0)
         {
@@ -98,7 +149,7 @@ public sealed class Oculus(Engine e)
         }
         if (_work.V > .01f) { Ring(101 + open * 12, 2.6f, _run % 1, -.24f, pale.Al(_work.V), .9f, -7, I, 1); Ring(101 + open * 12, 2.6f, (_run + .5f) % 1, -.14f, pale.Al(_work.V * .8f), .9f, -7, I, 1); }
         if (d > Cue.Peak && d < Cue.Peak + .7f && !Still) { var u = (d - Cue.Peak) / .7f; Ring(112 + 130 * Mo.Out(u), 3 * (1 - u) + .6f, 0, 1, tone.Al((1 - u) * (1 - u)), .5f, -10, I); }
-        // Light leaves the eye in a streak when a mark lands and when the wheel locks.
+        // Light leaves the core in a horizontal streak when Neural Core mode activates.
         if (flood > .2f && d >= 0) { float st = MathF.Max(flash, .13f * flood); e.Quad(Fx.Flare, X.V - r * 3.6f, Y.V - r * .62f, r * 7.2f, r * .9f, Tone.Crimson.Al(Mo.Sat(st * 1.1f)), new(.16f + .22f * flash, -.9f, 0, 0), z: -30 * s); }
         Orbits(true);
         if (_voice.V > .01f) { float sz = r * 4.4f; e.Quad(Fx.Voice, X.V - sz / 2, Y.V - sz / 2, sz, sz, Tone.Ice, new(r * (1.15f + open * .14f), r * .62f, Mine ? 0 : 1, _voice.V), new(sz, 0, 0, 0), z: 8 * s); }
