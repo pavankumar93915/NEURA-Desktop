@@ -70,7 +70,7 @@ public sealed record Win32Window(nint Handle, string Title, string App, string? 
 /// <summary>Finds, focuses and arranges top-level windows.</summary>
 public static class Desk
 {
-    /// <summary>Windows that belong to ITACHI itself. Nothing in this library will press, type into or close them.</summary>
+    /// <summary>Windows that belong to NEURA itself. Nothing in this library will press, type into or close them.</summary>
     public static HashSet<uint> Own { get; } = [(uint)Environment.ProcessId];
     static readonly Dictionary<string, string> Described = [];
 
@@ -91,7 +91,7 @@ public static class Desk
     public static Win32Window Of(nint h) { var pid = Win.Pid(h); var p = Win.PathOf(pid); return new(h, Win.Title(h), p == null ? "" : System.IO.Path.GetFileNameWithoutExtension(p), p, pid, Win.IsIconic(h)); }
     public static Win32Window? Front() { var h = Win.GetForegroundWindow(); return h == 0 ? null : Of(h); }
 
-    /// <summary>The window the owner is working in: the one in front, or the one right behind when ITACHI's own typing bar or cockpit is in front.</summary>
+    /// <summary>The window the owner is working in: the one in front, or the one right behind when NEURA's own typing bar or cockpit is in front.</summary>
     public static Win32Window? Working()
     {
         var f = Front() is { } x && !Own.Contains(x.Pid) && x.Title.Length > 0 ? x : null; if (f != null && Solid(f.Handle)) return f;

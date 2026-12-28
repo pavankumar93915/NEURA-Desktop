@@ -29,13 +29,13 @@ public interface IPointer { int Move(int x, int y); void Press(); void Scroll(in
 public sealed partial class HandsService(IPointer? pointer = null)
 {
     static readonly int[] Pressable = [UIA_ControlTypeIds.UIA_ButtonControlTypeId, UIA_ControlTypeIds.UIA_HyperlinkControlTypeId, UIA_ControlTypeIds.UIA_MenuItemControlTypeId, UIA_ControlTypeIds.UIA_TabItemControlTypeId, UIA_ControlTypeIds.UIA_CheckBoxControlTypeId, UIA_ControlTypeIds.UIA_RadioButtonControlTypeId, UIA_ControlTypeIds.UIA_ListItemControlTypeId, UIA_ControlTypeIds.UIA_ComboBoxControlTypeId, UIA_ControlTypeIds.UIA_SplitButtonControlTypeId, UIA_ControlTypeIds.UIA_TreeItemControlTypeId, UIA_ControlTypeIds.UIA_EditControlTypeId, UIA_ControlTypeIds.UIA_DocumentControlTypeId, UIA_ControlTypeIds.UIA_DataItemControlTypeId];
-    /// <summary>Programs whose job is guarding something. ITACHI points at them but never presses.</summary>
+    /// <summary>Programs whose job is guarding something. NEURA points at them but never presses.</summary>
     static readonly string[] Protected = ["consent", "credentialuibroker", "logonui", "1password", "bitwarden", "keepass", "keepassxc", "windowssecurity", "sechealthui", "easyanticheat", "beservice", "vgtray", "lockapp"];
     static readonly SemaphoreSlim One = new(1);
 
     static void Guard(nint h)
     {
-        if (!InputArmed) throw new InvalidOperationException("Control of windows is off in this copy of ITACHI.");
+        if (!InputArmed) throw new InvalidOperationException("Control of windows is off in this copy of NEURA.");
         var w = Desk.Of(h);
         if (Desk.Own.Contains(w.Pid)) throw new InvalidOperationException("That's my own window; only you can press things there.");
         if (w.Path == null) throw new InvalidOperationException("That window runs with higher privileges than mine, so Windows won't let me act on it.");
@@ -173,7 +173,7 @@ public sealed partial class HandsService(IPointer? pointer = null)
         finally { One.Release(); }
     }
 
-    /// <summary>Presses a key combination such as ctrl+s. Combinations that answer ITACHI's own questions are refused.</summary>
+    /// <summary>Presses a key combination such as ctrl+s. Combinations that answer NEURA's own questions are refused.</summary>
     public async Task<Outcome> Keys(string combo, nint window = 0, CancellationToken c = default)
     {
         var names = combo.ToLowerInvariant().Split('+', StringSplitOptions.TrimEntries); var h = window != 0 ? window : Win.GetForegroundWindow(); Guard(h);

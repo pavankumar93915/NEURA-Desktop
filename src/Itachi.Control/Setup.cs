@@ -11,7 +11,7 @@ using static Itachi.Control.Kit;
 
 namespace Itachi.Control;
 
-/// <summary>The pages that make a new copy of ITACHI usable: the first steps, the AI it thinks with, and what can run on this PC.</summary>
+/// <summary>The pages that make a new copy of NEURA usable: the first steps, the AI it thinks with, and what can run on this PC.</summary>
 sealed partial class Window_
 {
     static void Web(string url) => Process.Start(new ProcessStartInfo(url) { UseShellExecute = true })?.Dispose();
@@ -110,7 +110,7 @@ sealed partial class Window_
 
     Task About()
     {
-        Put(Row("ITACHI", "A personal assistant for Windows. Free and open source under the MIT licence.", Text(typeof(Window_).Assembly.GetName().Version!.ToString(3), 16, Mist)), Row("Your data", "Memory, tasks, keys and logs. It stays on this PC.", Do("Open the folder", () => { Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { Paths.Data }, UseShellExecute = false })?.Dispose(); return Task.CompletedTask; })), Row("Connecting accounts", "Google, GitHub, your phone.", Do("Open the guide", () => { Guide("INTEGRATIONS.md"); return Task.CompletedTask; })), Row("Security", "What I may do, and what leaves this PC.", Do("Open the guide", () => { Guide("SECURITY.md"); return Task.CompletedTask; })), Row("Licences", "The other people's work I'm built on.", Do("Open the list", () => { Guide("THIRD_PARTY_LICENSES.md"); return Task.CompletedTask; })));
+        Put(Row("NEURA", "A personal assistant for Windows. Free and open source under the MIT licence.", Text(typeof(Window_).Assembly.GetName().Version!.ToString(3), 16, Mist)), Row("Your data", "Memory, tasks, keys and logs. It stays on this PC.", Do("Open the folder", () => { Process.Start(new ProcessStartInfo("explorer.exe") { ArgumentList = { Paths.Data }, UseShellExecute = false })?.Dispose(); return Task.CompletedTask; })), Row("Connecting accounts", "Google, GitHub, your phone.", Do("Open the guide", () => { Guide("INTEGRATIONS.md"); return Task.CompletedTask; })), Row("Security", "What I may do, and what leaves this PC.", Do("Open the guide", () => { Guide("SECURITY.md"); return Task.CompletedTask; })), Row("Licences", "The other people's work I'm built on.", Do("Open the list", () => { Guide("THIRD_PARTY_LICENSES.md"); return Task.CompletedTask; })));
         Put(Text("This is a fan-named project. It is not connected with, or approved by, the makers of any anime, film or game.", 15, Mist).Gap(t: 24)); return Task.CompletedTask;
     }
 }

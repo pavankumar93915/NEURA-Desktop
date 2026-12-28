@@ -13,11 +13,11 @@ public static class Program
 {
     public static async Task<int> Main()
     {
-        using var one = new Mutex(true, @"Local\ItachiCore-" + Peer.Name, out var mine); if (!mine) return 0;
+        using var one = new Mutex(true, @"Local\NeuraCore-" + Peer.Name, out var mine); if (!mine) return 0;
         AppDomain.CurrentDomain.UnhandledException += (_, e) => Log.Info("FATAL " + e.ExceptionObject); TaskScheduler.UnobservedTaskException += (_, e) => { Log.Error("background", e.Exception); e.SetObserved(); };
-        // Only the owner's own ITACHI may touch the PC's power. A trial copy runs on borrowed data or another pipe.
-        Itachi.Hands.HandsService.InputArmed = true; Itachi.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("ITACHI_DATA") == null && Environment.GetEnvironmentVariable("ITACHI_PIPE") == null;
-        try { var k = new Kernel(Paths.Data); if (Environment.GetEnvironmentVariable("ITACHI_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
+        // Only the owner's own NEURA may touch the PC's power. A trial copy runs on borrowed data or another pipe.
+        Itachi.Hands.HandsService.InputArmed = true; Itachi.Hands.HandsService.PowerArmed = Environment.GetEnvironmentVariable("NEURA_DATA") == null && Environment.GetEnvironmentVariable("NEURA_PIPE") == null;
+        try { var k = new Kernel(Paths.Data); if (Environment.GetEnvironmentVariable("NEURA_NO_VOICE") == null) { var v = new Voice.Conversation(k); k.Voice = v; v.Arm(); } using var host = new Host(k); await host.Run(); return 0; } catch (Exception e) { Log.Error("start", e); return 1; }
     }
 }
 
@@ -98,7 +98,7 @@ public sealed class Host : IDisposable
     /// <summary>The first time, when nothing can think or speak yet, the settings window opens on its first page. Never again once it was shown.</summary>
     void Setup()
     {
-        if (k.Settings.Flag("setup.shown") || k.Cortex.Available() || k.Secrets.Has("gemini") || Environment.GetEnvironmentVariable("ITACHI_NO_SETUP") != null) return; var exe = Path.Combine(AppContext.BaseDirectory, "ItachiSettings.exe"); if (!File.Exists(exe)) return;
+        if (k.Settings.Flag("setup.shown") || k.Cortex.Available() || k.Secrets.Has("gemini") || Environment.GetEnvironmentVariable("NEURA_NO_SETUP") != null) return; var exe = Path.Combine(AppContext.BaseDirectory, "NeuraSettings.exe"); if (!File.Exists(exe)) return;
         k.Settings.Set("setup.shown", "true", Origin.Owner); _ = Task.Delay(4500).ContinueWith(_ => { try { System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe, "Start") { UseShellExecute = false })?.Dispose(); } catch (Exception e) { Log.Error("setup", e); } });
     }
 
@@ -115,7 +115,7 @@ public sealed class Host : IDisposable
 
     public async Task Run(CancellationToken outside = default)
     {
-        using var all = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, outside); k.Pipe.Start(); if (Environment.GetEnvironmentVariable("ITACHI_NO_KEYS") == null) _keys = new Hotkeys((0x23, () => Emergency("Ctrl+Alt+End"))); Log.Info($"core ready, pid {Environment.ProcessId}, keys {_keys?.Ready}");
+        using var all = CancellationTokenSource.CreateLinkedTokenSource(_stop.Token, outside); k.Pipe.Start(); if (Environment.GetEnvironmentVariable("NEURA_NO_KEYS") == null) _keys = new Hotkeys((0x23, () => Emergency("Ctrl+Alt+End"))); Log.Info($"core ready, pid {Environment.ProcessId}, keys {_keys?.Ready}");
         _ = Every(TimeSpan.FromSeconds(4), Watch, all.Token); _ = Every(TimeSpan.FromSeconds(45), Think, all.Token); _ = Every(TimeSpan.FromHours(6), Care, all.Token); _ = Every(TimeSpan.FromSeconds(1), k.Reminders.Due, all.Token);
         _ = Every(TimeSpan.FromSeconds(60), () => k.Guardian.Halted || k.Attention.Mode(k.Presence).Mode is Quiet.Gaming or Quiet.Recording ? Task.CompletedTask : k.Connectors!.SyncAll(false, all.Token), all.Token);
         using var r = outside.Register(() => _quit.TrySetResult()); await _quit.Task; _stop.Cancel(); Log.Info("core stopped");

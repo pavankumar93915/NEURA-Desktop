@@ -1,18 +1,8 @@
 # Notice
 
-ITACHI is an unofficial, non-commercial fan project. It is not connected with, sponsored or approved by Masashi Kishimoto, Shueisha, Pierrot, TV Tokyo, VIZ Media, Marvel, or anyone else who owns the works it takes inspiration from.
+**NEURA – AI Desktop Agent** is derived from the open-source [ITACHI 0.9.0](https://github.com/techgptoffical/ITACHI) project under the MIT License (`LICENSE`).
 
-**What the MIT licence covers:** the source code, the generated sounds, the icon and the documents written for this project.
-
-**What it does not cover:**
-
-- The name "Itachi", and the red eye patterns that the assistant's advanced state draws (the Sharingan and Mangekyō designs). They refer to the character Itachi Uchiha from *Naruto*. The rights in them belong to their owners, and nobody here can give you permission to use them.
-- Third-party software, models and typefaces, which keep their own licences. See `docs/THIRD_PARTY_LICENSES.md`.
-
-If you want to sell something based on this code, or publish it under your own brand, change the name and remove the eye patterns first. They are drawn by `marks` and `wheel` in `src/Itachi.Spatial/Fx.hlsl`.
-
-**An original alternative is built in.** Settings, Behaviour, "The eye when I think deeply", Original shows a golden twelve-line pattern made for this project, and ITACHI then calls it deep focus. That pattern is covered by the MIT licence.
-
-No footage, music, voice or sound from any anime, film or game is included.
-
-If you own rights in something here and want it changed, open an issue in the project's repository.
+- **Original code copyright:** Copyright (c) 2026 the ITACHI project (MIT License).
+- **NEURA modifications:** Rebranded identity, executable names, IPC/storage names, obsidian-black and dark-red visual theme, neural-lattice icon (`assets/neura.ico`, `cloud/app/icon.svg`), and updated shader (`src/Itachi.Spatial/Fx.hlsl`).
+- **Removed non-MIT artwork:** The copyrighted character eye patterns (`marks` and `wheel`) referenced in upstream ITACHI 0.9.0 have been removed from `src/Itachi.Spatial/Fx.hlsl`. NEURA exclusively renders the original MIT-licensed twelve-node `lattice` neural core geometry.
+- **Third-party software, models, and fonts:** Retain their respective licenses; see `docs/THIRD_PARTY_LICENSES.md`.

@@ -2,14 +2,12 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
-## 0.9.0, December 2026
+## 1.0.0 — NEURA Initial Build
 
-First public version.
+Rebranded and customized from ITACHI 0.9.0 (MIT).
 
-- Talk or type in English, Hindi and Hinglish, with an optional wake word.
-- Day planning, reminders, memory, research with sources, and visual explanations.
-- Opens apps and files, controls media, and presses buttons in other windows, under a permission system with a full record and an emergency stop.
-- Choice of AI: Gemini, OpenAI, Anthropic, OpenRouter, Groq, any OpenAI-format server, or an offline model.
-- Offline voice, hearing and AI models, downloaded inside the app and checked before use.
-- Installer for Windows 11 and Windows 10 (version 2004 or newer). Not yet tested on a real Windows 10 PC.
-- An original eye design as an alternative to the default one.
+- **Identity & Executables:** Renamed outputs to `NeuraCore.exe`, `NeuraSpatial.exe`, `NeuraSettings.exe`, `neura-cli.exe`, `Neura.exe` (legacy V1), and `NEURA-Setup-1.0.0.exe`.
+- **Visual Theme:** Applied obsidian black (`#08080A`) and dark-red (`#E11D2E`) palette across the D3D11 spatial overlay (`Fx.hlsl`), WPF settings (`Kit.cs`), phone PWA (`cloud/app/app.css`), and multi-resolution icon (`assets/neura.ico`, `cloud/app/icon.svg`).
+- **Original Shader Geometry:** Removed non-MIT `marks`/`wheel` eye patterns from `Fx.hlsl`; NEURA now renders the MIT-licensed 12-node neural `lattice` core unconditionally.
+- **Runtime Isolation & Security:** Switched named pipe (`neura-core`), mutexes, marker file (`neura.root`), DB (`neura.db`), DPAPI salt (`neura.v1`), and E2EE key prefix (`neura/v1/`, synced across C# and `cloud/app/box.js`) while preserving Guardian risk tiers, taint tracking, single-use approvals, SSRF protection, and the append-only hash-chained ledger.
+- **Browser Extension & Phonemes:** Updated extension export format (`neura: 1`, backward-compatible with legacy `itachi: 1` imports) and added English/Hindi pronunciations for NEURA in `Phonemes.cs`.

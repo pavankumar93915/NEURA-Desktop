@@ -67,7 +67,7 @@ public sealed class Knowledge(Engine e, Words w) : Panel(e, w)
 
 /// <summary>
 /// A topic explained: photographs standing in front of the glass, its facts below them under tabs, and one card lit at a
-/// time, the one ITACHI is talking about and its pointer rests on.
+/// time, the one NEURA is talking about and its pointer rests on.
 /// </summary>
 public sealed class GuidePanel(Engine e, Words w) : Panel(e, w)
 {
@@ -145,7 +145,7 @@ public sealed class Approval(Engine e, Words w) : Panel(e, w)
     protected override void Paint() { Head("Needs your approval"); float x = Right ? 28 : 34, y = 50; y += Text(Ask, Role.Title, 22, x, y, W - 74, Tone.Ice, .1f, 4, -18).H + 10; if (Detail.Length > 0) Text(Detail, Role.Body, 16, x, y, W - 74, Tone.Mist, .2f, 8); Button("approve", "Approve", x, H - 62, 130, 38, .4f, true, Tone.Good); Button("decline", "Decline", x + 142, H - 62, 130, 38, .45f); Text("or say yes or no", Role.Body, 14, x + 288, H - 53, 130, Tone.Faint, .5f, 1); }
 }
 
-/// <summary>What ITACHI is doing on the computer, one honest step at a time.</summary>
+/// <summary>What NEURA is doing on the computer, one honest step at a time.</summary>
 public sealed class Steps(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "steps"; public override string Name => "Computer task"; public string Title = ""; public string[] Items = []; public int At; public string State = "working"; protected override bool Live => At < Items.Length && State == "working";

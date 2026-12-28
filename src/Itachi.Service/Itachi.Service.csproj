@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>ItachiCore</AssemblyName>
-    <ApplicationIcon>..\..\assets\itachi.ico</ApplicationIcon>
+    <AssemblyName>NeuraCore</AssemblyName>
+    <ApplicationIcon>..\..\assets\neura.ico</ApplicationIcon>
     <RootNamespace>Itachi.Service</RootNamespace>
     <ApplicationManifest>..\Itachi.Shell\app.manifest</ApplicationManifest>
     <ServerGarbageCollection>false</ServerGarbageCollection>

@@ -52,7 +52,7 @@ public sealed class Kernel : IDisposable
     public Chats Chats { get; }
     public Workflows Workflows { get; }
     public Reminders Reminders { get; }
-    /// <summary>How many of ITACHI's own windows can be closed right now, as the screen reports it; -1 when it doesn't say.</summary>
+    /// <summary>How many of NEURA's own windows can be closed right now, as the screen reports it; -1 when it doesn't say.</summary>
     public int Panels { get; set; } = -1;
     public Connectors? Connectors { get; set; }
     public Presence? Presence { get; set; }
@@ -61,14 +61,14 @@ public sealed class Kernel : IDisposable
     public DateTimeOffset Started { get; }
     /// <summary>Until when the screen belongs to the conversation; nothing unprompted may replace an answer being read.</summary>
     public DateTimeOffset TalkingUntil { get; set; }
-    /// <summary>When ITACHI itself last pressed or typed, so its own input isn't mistaken for the owner's presence.</summary>
+    /// <summary>When NEURA itself last pressed or typed, so its own input isn't mistaken for the owner's presence.</summary>
     public DateTimeOffset ActedAt { get; set; }
     readonly Dictionary<string, Func<JsonElement, Task<object?>>> _calls = [];
 
     public Kernel(string data, IClock? clock = null, Func<Kernel, IEnumerable<IMind>>? minds = null)
     {
         Clock = clock ?? new SystemClock(); Started = Clock.Now; Paths.Data = data; Directory.CreateDirectory(data);
-        Db = new(Path.Combine(data, "itachi.db")); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Guardian = new(Db, Events, Settings, Clock);
+        Db = new(Path.Combine(data, "neura.db")); Events = new(Db, Clock); Settings = new(Db, Clock); Memory = new(Db, Events, Clock); Work = new(Db, Events, Memory, Clock); Guardian = new(Db, Events, Settings, Clock);
         Briefer = new(Settings, Db, Clock); Attention = new(Db, Settings, Clock); Keeper = new(Settings, Attention, Clock); Predictor = new(Memory); Secrets = new(Path.Combine(data, "secrets")); Usage = new(Db, Settings, Clock);
         if (Settings.Get("models.folder") is { Length: > 0 } models && Directory.Exists(models)) Paths.Models = models; Cloud = new(Settings, Secrets, Usage); Local = new(Settings); Local.Loading += () => { if (Clock.Now < TalkingUntil) Core("step", "Loading the local model"); }; Cortex = new(minds?.Invoke(this) ?? [Local, Cloud], Settings, Usage);
         Pipe = new(Handle); Pipe.Failed += (w, e) => Log.Error("pipe " + w, e); Events.Failed += (w, e) => Log.Error("event " + w, e);

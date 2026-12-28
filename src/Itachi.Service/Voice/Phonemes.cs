@@ -16,7 +16,7 @@ public sealed partial class Phonemes
     {
         foreach (var l in File.ReadLines(lexicon)) { var i = l.IndexOf(' '); if (i > 0) _en.TryAdd(l[..i], l[(i + 1)..].Replace(" ", "")); }
         _known = [.. File.ReadLines(tokens).Where(l => l.Length > 0).Select(l => l[0])];
-        Learn("itachi", "ɪtˈɑːʧi"); Learn("इताची", "ɪtˈaːʧi"); Learn("इटाची", "ɪtˈaːʧi"); Learn("sir", "sˈɜː"); Learn("wifi", "wˈIfI"); Learn("llm", "ˌɛlˌɛlˈɛm"); Learn("nvidia", "ɛnvˈɪdiə"); Learn("ollama", "Qlˈɑːmə"); Learn("gemini", "ʤˈɛmɪnI"); Learn("ffmpeg", "ˌɛfˌɛfˈɛmpɛɡ"); Learn("vidiq", "vˌɪdˌIkjˈuː"); Learn("github", "ɡˈɪthʌb"); Learn("ai", "ˌAˈI");
+        Learn("neura", "njˈʊɹə"); Learn("न्यूरा", "njˈuːɾaː"); Learn("itachi", "ɪtˈɑːʧi"); Learn("इताची", "ɪtˈaːʧi"); Learn("इटाची", "ɪtˈaːʧi"); Learn("sir", "sˈɜː"); Learn("wifi", "wˈIfI"); Learn("llm", "ˌɛlˌɛlˈɛm"); Learn("nvidia", "ɛnvˈɪdiə"); Learn("ollama", "Qlˈɑːmə"); Learn("gemini", "ʤˈɛmɪnI"); Learn("ffmpeg", "ˌɛfˌɛfˈɛmpɛɡ"); Learn("vidiq", "vˌɪdˌIkjˈuː"); Learn("github", "ɡˈɪthʌb"); Learn("ai", "ˌAˈI");
     }
     /// <summary>The owner's pronunciation dictionary. Accepts phonemes, or a respelling in ordinary letters.</summary>
     public void Learn(string word, string say) => _own[word.Trim()] = say.Any(c => "ˈˌːəɪʊɛɔæɑʌʃʒʤʧŋθðɹɾɖʈ".Contains(c)) ? say : string.Join("", say.Split(' ', '-').Select(p => English(p.ToLowerInvariant())));

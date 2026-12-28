@@ -4,16 +4,16 @@ using System.Text.Json;
 using Itachi.Core;
 using Itachi.Core.Wire;
 
-// itachi-cli ask "what should I do today"     ask anything
-// itachi-cli status | history | usage         inspect
-// itachi-cli key gemini                       store a key, read without echo and encrypted for this Windows account
-// itachi-cli import <export file>            bring in conversations from ChatGPT, Claude or Gemini
-// itachi-cli mcp                              serve other assistants on this PC (off until “mcp” is turned on)
-// itachi-cli <method> name=value …            any other request the core understands
+// neura-cli ask "what should I do today"     ask anything
+// neura-cli status | history | usage         inspect
+// neura-cli key gemini                       store a key, read without echo and encrypted for this Windows account
+// neura-cli import <export file>            bring in conversations from ChatGPT, Claude or Gemini
+// neura-cli mcp                              serve other assistants on this PC (off until “mcp” is turned on)
+// neura-cli <method> name=value …            any other request the core understands
 Console.OutputEncoding = Encoding.UTF8;
-if (args.Length == 0) { Console.WriteLine("itachi-cli ask \"…\" | status | history | approve id=… | settings | settings.set key=… value=… | key gemini|google.client|google.secret|github | import-key gemini GOOGLE_API_KEY | stop | resume | quit"); return 0; }
+if (args.Length == 0) { Console.WriteLine("neura-cli ask \"…\" | status | history | approve id=… | settings | settings.set key=… value=… | key gemini|google.client|google.secret|github | import-key gemini GOOGLE_API_KEY | stop | resume | quit"); return 0; }
 if (args[0] == "mcp") return await Mcp.Serve();
-using var c = new PipeClient(); try { await c.Connect(4000); } catch (Exception e) when (e is TimeoutException or IOException) { Console.Error.WriteLine("ITACHI isn't running."); return 2; }
+using var c = new PipeClient(); try { await c.Connect(4000); } catch (Exception e) when (e is TimeoutException or IOException) { Console.Error.WriteLine("NEURA isn't running."); return 2; }
 try
 {
     if (args[0] == "ask") { var r = await c.Call("ask", new { text = string.Join(' ', args.Skip(1)), via = "cli" }, 600_000); Console.WriteLine(r.Str("text")); Console.Error.WriteLine($"[{r.Str("intent")}, {r.Num("ms"):0} ms{(r.Bool("deep") == true ? ", deep" : "")}{(r.Str("approval") is { } a ? ", approval " + a : "")}]"); return 0; }

@@ -15,7 +15,7 @@ namespace Itachi.Control;
 
 static class Program
 {
-    [STAThread] static void Main(string[] a) { using var one = new Mutex(true, @"Local\ItachiSettings-" + Peer.Name, out var mine); if (!mine) return; var app = new Application(); app.Run(new Window_(a.FirstOrDefault() ?? "AI")); }
+    [STAThread] static void Main(string[] a) { using var one = new Mutex(true, @"Local\NeuraSettings-" + Peer.Name, out var mine); if (!mine) return; var app = new Application(); app.Run(new Window_(a.FirstOrDefault() ?? "AI")); }
 }
 
 /// <summary>Everything the owner can inspect or change. It runs only while open and holds nothing itself.</summary>
@@ -27,14 +27,14 @@ sealed partial class Window_ : Window
 
     public Window_(string first)
     {
-        Title = "ITACHI settings"; Width = 1160; Height = 800; MinWidth = 860; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Ground; FontFamily = Anek; UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
+        Title = "NEURA settings"; Width = 1160; Height = 800; MinWidth = 860; MinHeight = 480; WindowStartupLocation = WindowStartupLocation.CenterScreen; Background = Ground; FontFamily = Anek; UseLayoutRounding = true; TextOptions.SetTextFormattingMode(this, TextFormattingMode.Ideal);
         _pages = [("Start", Start), ("You", You), ("AI", Ai), ("Offline", Offline), ("Voice", Voice), ("Connections", Connections), ("Permissions", Permissions), ("Memory", Memory_), ("Day", Day), ("Behaviour", Behaviour), ("History", History), ("Usage", Usage), ("About", About)];
         foreach (var (n, _) in _pages) { var b = Do(n, () => Go(n), Faint, 18); b.Margin = new(0, 0, 0, 7); _nav.Children.Add(b); }
         _scroll = new() { Content = _page, VerticalScrollBarVisibility = ScrollBarVisibility.Auto, HorizontalScrollBarVisibility = ScrollBarVisibility.Disabled, Focusable = false }; _scroll.Resources.Add(typeof(System.Windows.Controls.Primitives.ScrollBar), Thin); _scroll.SizeChanged += (_, e) => _page.Width = Math.Min(860, Math.Max(400, e.NewSize.Width - 40));
         var g = new Grid { Margin = new(48, 36, 32, 22) }; g.ColumnDefinitions.Add(new() { Width = new(168) }); g.ColumnDefinitions.Add(new() { Width = new(1, GridUnitType.Star) }); g.RowDefinitions.Add(new() { Height = new(1, GridUnitType.Star) }); g.RowDefinitions.Add(new() { Height = GridLength.Auto });
         g.Children.Add(_nav); Grid.SetColumn(_scroll, 1); g.Children.Add(_scroll); Grid.SetRow(_say, 1); Grid.SetColumn(_say, 1); _say.Margin = new(0, 12, 0, 0); _say.MinHeight = 24; AutomationProperties.SetLiveSetting(_say, AutomationLiveSetting.Polite); g.Children.Add(_say); Content = g;
-        Say = s => Dispatcher.Invoke(() => { _say.Text = s; }); SourceInitialized += (_, _) => { var h = new WindowInteropHelper(this).Handle; int on = 1, ground = 0x110F0D; DwmSetWindowAttribute(h, 20, ref on, 4); DwmSetWindowAttribute(h, 35, ref ground, 4); DwmSetWindowAttribute(h, 34, ref ground, 4); };
-        Loaded += async (_, _) => { try { await _core.Connect(4000); await Go(_pages.Any(p => p.Name == first) ? first : "AI"); } catch (Exception e) when (e is TimeoutException or IOException) { _page.Children.Add(Text("ITACHI isn't running. Start it, then open this window again.", 20).Gap(t: 60)); } }; Closed += (_, _) => _core.Dispose();
+        Say = s => Dispatcher.Invoke(() => { _say.Text = s; }); SourceInitialized += (_, _) => { var h = new WindowInteropHelper(this).Handle; int on = 1, ground = 0x0A0808; DwmSetWindowAttribute(h, 20, ref on, 4); DwmSetWindowAttribute(h, 35, ref ground, 4); DwmSetWindowAttribute(h, 34, ref ground, 4); };
+        Loaded += async (_, _) => { try { await _core.Connect(4000); await Go(_pages.Any(p => p.Name == first) ? first : "AI"); } catch (Exception e) when (e is TimeoutException or IOException) { _page.Children.Add(Text("NEURA isn't running. Start it, then open this window again.", 20).Gap(t: 60)); } }; Closed += (_, _) => _core.Dispose();
     }
 
     async Task Go(string name)
@@ -57,12 +57,12 @@ sealed partial class Window_ : Window
             var does = string.Join("; ", c.GetProperty("abilities").EnumerateArray().Select(a => a.Str("what"))); Put(Row(c.Str("name")!, $"{(does.Length > 0 ? char.ToUpper(does[0]) + does[1..] + ". " : "")}{c.Str("detail")}{(c.Str("synced") != null ? $" Last checked {When(c, "synced")}." : "")}", Text(word, 16, ink)));
         }
         Put(Head("Google"), Text("Create a desktop OAuth client in your own Google Cloud project, then paste its ID and secret. It takes about ten minutes, once, and is free. Values are encrypted for your Windows account and never shown again.", 15, Mist), Do("Open the guide", () => { Guide("INTEGRATIONS.md"); return Task.CompletedTask; }).Gap(t: 6));
-        Put(Row("Client ID", "Press Enter to save.", Secret("google.client")), Row("Client secret", null, Secret("google.secret")), Row("Allow reply drafts in Gmail", "Adds permission to write drafts. ITACHI has no way to send mail.", Switch("Allow reply drafts in Gmail", On("google.drafts"), Keep("google.drafts"))), Row("Keep a sponsorship sheet", "One spreadsheet that ITACHI creates. It can't see your others.", Switch("Keep a sponsorship sheet", On("sheets.sponsorships"), Keep("sheets.sponsorships"))));
+        Put(Row("Client ID", "Press Enter to save.", Secret("google.client")), Row("Client secret", null, Secret("google.secret")), Row("Allow reply drafts in Gmail", "Adds permission to write drafts. NEURA has no way to send mail.", Switch("Allow reply drafts in Gmail", On("google.drafts"), Keep("google.drafts"))), Row("Keep a sponsorship sheet", "One spreadsheet that NEURA creates. It can't see your others.", Switch("Keep a sponsorship sheet", On("sheets.sponsorships"), Keep("sheets.sponsorships"))));
         Put(Do("Sign in to Google", async () => { Say?.Invoke("Finish signing in in your browser."); await Call("google.signin"); await Go("Connections"); }).Gap(t: 14), Do("Sign out and withdraw permission", async () => { await Call("google.signout"); await Go("Connections"); }, Mist).Gap(t: 4));
         Put(Head("GitHub"), Row("GitHub token", "A fine-grained token with read-only access is enough.", Secret("github")));
         var code = new StackPanel(); Put(Head("Phone"), Text("Your phone page runs on your own free Cloudflare account, which only ever holds encrypted text. The guide has the steps.", 15, Mist), Row("Address of your node", "Enter it to make new keys and a pairing code. A phone paired earlier stops working.", Field("Address of your node", V("phone.url", ""), async u => { if (u.Length == 0) { await Call("phone.unpair"); await Go("Connections"); return; } var r = await Call("phone.pair", new { url = u }); ShowPairing(code, r); }, 340)), code);
         Put(Do("Check everything now", async () => { Say?.Invoke("Checking."); await Call("connectors.sync"); await Go("Connections"); }).Gap(t: 22));
-        Put(Head("Other assistants on this PC"), Row("Let them use ITACHI", "Claude Desktop or Claude Code can then read your plan and memory, and add tasks. Nothing else. What they read goes to their provider. The steps are in the guide.", Switch("Let other assistants use ITACHI", On("mcp"), Keep("mcp"))));
+        Put(Head("Other assistants on this PC"), Row("Let them use NEURA", "Claude Desktop or Claude Code can then read your plan and memory, and add tasks. Nothing else. What they read goes to their provider. The steps are in the guide.", Switch("Let other assistants use NEURA", On("mcp"), Keep("mcp"))));
         var chats = await Call("chats"); Put(Head("Earlier conversations"), Text(chats.GetArrayLength() == 0 ? "Nothing has been imported. Use the export file from ChatGPT, Claude or Google Takeout." : string.Join("   ", chats.EnumerateArray().Select(c => $"{c.Str("source")}: {c.Num("conversations")}")), 15, Mist), Do("Import an export file", async () => { var d = new Microsoft.Win32.OpenFileDialog { Filter = "Exports|*.zip;*.json" }; if (d.ShowDialog(this) != true) return; var r = await Call("chats.import", new { file = d.FileName }); await Go("Connections"); Say?.Invoke($"{r.Num("added")} added, {r.Num("updated")} updated."); }).Gap(t: 8));
     }
     /// <summary>The code is the key. It is drawn here, on this screen, and kept nowhere else.</summary>
@@ -92,7 +92,7 @@ sealed partial class Window_ : Window
     {
         var found = new StackPanel(); async Task Find(string q)
         {
-            var r = await Call("memory", new { query = q }); found.Children.Clear(); if (r.GetArrayLength() == 0) found.Children.Add(Text(q.Length == 0 ? "Nothing is remembered yet. Tell ITACHI “remember that…”." : "Nothing matches.", 17, Mist).Gap(t: 24)); string last = "";
+            var r = await Call("memory", new { query = q }); found.Children.Clear(); if (r.GetArrayLength() == 0) found.Children.Add(Text(q.Length == 0 ? "Nothing is remembered yet. Tell NEURA “remember that…”." : "Nothing matches.", 17, Mist).Gap(t: 24)); string last = "";
             foreach (var f in r.EnumerateArray())
             {
                 if (f.Str("entity") != last) { last = f.Str("entity")!; found.Children.Add(Head(char.ToUpper(last[0]) + last[1..])); } var id = f.Str("id")!; var row = new StackPanel { Orientation = Orientation.Horizontal }; row.Children.Add(Field(f.Str("key")!, f.Str("value")!, async v => { await Call("memory.correct", new { id, value = v }); await Find(q); }, 340)); row.Children.Add(Do("Forget", async () => { await Call("memory.forget", new { id }); await Find(q); }, Mist).Gap(18));
@@ -122,15 +122,15 @@ sealed partial class Window_ : Window
 
     async Task Behaviour()
     {
-        Put(Row("Start-up sequence", null, Pick("Start-up sequence", [("full", "Full"), ("off", "Off")], V("startup.sequence", "full"), Keep("startup.sequence"))), Row("The eye when I think deeply", "The Sharingan is red. The original is ITACHI's own design, in gold.", Pick("The eye when I think deeply", [("sharingan", "Sharingan"), ("original", "Original")], V("eye", "sharingan"), Keep("eye"))), Row("Less motion", "Replaces movement with fades. Windows' own setting is followed too.", Switch("Less motion", On("motion.reduced"), Keep("motion.reduced"))), Row("Start with Windows", null, Switch("Start with Windows", Startup.On, v => { Startup.Set(v == "true"); Say?.Invoke("Saved."); return Task.CompletedTask; })));
+        Put(Row("Start-up sequence", null, Pick("Start-up sequence", [("full", "Full"), ("off", "Off")], V("startup.sequence", "full"), Keep("startup.sequence"))), Row("The eye when I think deeply", "The Sharingan is red. The original is NEURA's own design, in gold.", Pick("The eye when I think deeply", [("sharingan", "Sharingan"), ("original", "Original")], V("eye", "sharingan"), Keep("eye"))), Row("Less motion", "Replaces movement with fades. Windows' own setting is followed too.", Switch("Less motion", On("motion.reduced"), Keep("motion.reduced"))), Row("Start with Windows", null, Switch("Start with Windows", Startup.On, v => { Startup.Set(v == "true"); Say?.Invoke("Saved."); return Task.CompletedTask; })));
         var list = await Call("workflows"); Put(Head("Your phrases")); if (list.GetArrayLength() == 0) Put(Text("None yet. Try “when I say film time, open OBS, then do not disturb”.", 17, Mist).Gap(t: 12));
         foreach (var w in list.EnumerateArray()) { var n = w.Str("name")!; Put(Row(n, string.Join(", then ", w.GetProperty("steps").EnumerateArray().Select(x => x.ToString())), Do("Forget", async () => { await Call("workflows.forget", new { name = n }); await Go("Behaviour"); }))); }
     }
 
     async Task History()
     {
-        var s = await Call("status"); Put(Text(s.Bool("historyIntact") == true ? "Every action is listed here, and the record hasn't been altered." : "This record has been altered outside ITACHI.", 15, s.Bool("historyIntact") == true ? Mist : Amber)); var h = await Call("history", new { limit = 80 }); if (h.GetArrayLength() == 0) Put(Text("No actions yet.", 17, Mist).Gap(t: 24));
-        foreach (var e in h.EnumerateArray().GroupBy(e => e.Str("action")).Select(g => g.OrderByDescending(x => x.Num("seq")).First())) { var ph = e.Str("phase")!; Put(Row(e.Str("objective") is { Length: > 0 } o ? o : e.Str("capability")!, $"{When(e, "at")}, asked by {(e.Str("origin") switch { "owner" => "you", "model" => "the model", "system" => "ITACHI", var x => x })}", Text(ph == "done-unverified" ? "Not confirmed" : char.ToUpper(ph[0]) + ph[1..], 16, ph is "verified" ? Good : ph is "denied" or "failed" or "stopped" ? Amber : Mist))); }
+        var s = await Call("status"); Put(Text(s.Bool("historyIntact") == true ? "Every action is listed here, and the record hasn't been altered." : "This record has been altered outside NEURA.", 15, s.Bool("historyIntact") == true ? Mist : Amber)); var h = await Call("history", new { limit = 80 }); if (h.GetArrayLength() == 0) Put(Text("No actions yet.", 17, Mist).Gap(t: 24));
+        foreach (var e in h.EnumerateArray().GroupBy(e => e.Str("action")).Select(g => g.OrderByDescending(x => x.Num("seq")).First())) { var ph = e.Str("phase")!; Put(Row(e.Str("objective") is { Length: > 0 } o ? o : e.Str("capability")!, $"{When(e, "at")}, asked by {(e.Str("origin") switch { "owner" => "you", "model" => "the model", "system" => "NEURA", var x => x })}", Text(ph == "done-unverified" ? "Not confirmed" : char.ToUpper(ph[0]) + ph[1..], 16, ph is "verified" ? Good : ph is "denied" or "failed" or "stopped" ? Amber : Mist))); }
     }
 
     async Task Usage()
@@ -144,12 +144,12 @@ sealed partial class Window_ : Window
 /// <summary>A shortcut in the owner's own Startup folder: visible in Task Manager, removable by hand.</summary>
 static class Startup
 {
-    static string Link => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "ITACHI.lnk");
+    static string Link => Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Startup), "NEURA.lnk");
     public static bool On => File.Exists(Link);
     public static void Set(bool on)
     {
         if (!on) { File.Delete(Link); return; }
-        dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!; var l = sh.CreateShortcut(Link); var look = Path.Combine(AppContext.BaseDirectory, "ItachiSpatial.exe"); if (!File.Exists(look)) look = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "v2", "ItachiSpatial.exe")); var now = File.Exists(look);
-        l.TargetPath = now ? look : Path.Combine(AppContext.BaseDirectory, "Itachi.exe"); if (now) l.Arguments = "--quiet-start --rest"; l.WorkingDirectory = Path.GetDirectoryName((string)l.TargetPath); l.Save(); // at sign-in only the small eye appears, never the whole cockpit
+        dynamic sh = Activator.CreateInstance(Type.GetTypeFromProgID("WScript.Shell")!)!; var l = sh.CreateShortcut(Link); var look = Path.Combine(AppContext.BaseDirectory, "NeuraSpatial.exe"); if (!File.Exists(look)) look = Path.GetFullPath(Path.Combine(AppContext.BaseDirectory, "..", "v2", "NeuraSpatial.exe")); var now = File.Exists(look);
+        l.TargetPath = now ? look : Path.Combine(AppContext.BaseDirectory, "Neura.exe"); if (now) l.Arguments = "--quiet-start --rest"; l.WorkingDirectory = Path.GetDirectoryName((string)l.TargetPath); l.Save(); // at sign-in only the small eye appears, never the whole cockpit
     }
 }

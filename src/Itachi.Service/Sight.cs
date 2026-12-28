@@ -77,7 +77,7 @@ public sealed partial class Assistant
     /// <summary>On while the owner wants it. Questions are then thought through deeply, so the eye shows something true.</summary>
     public bool Mangekyo { get; private set; }
     public static string Clip => Path.Combine(Paths.Data, "voice", "mangekyo.wav");
-    /// <summary>The owner chose ITACHI's original eye, so nothing here calls it a Sharingan.</summary>
+    /// <summary>The owner chose NEURA's original eye, so nothing here calls it a Sharingan.</summary>
     bool Own => k.Settings.Get("eye") == "original";
     /// <returns>True when the owner's own recording will be heard, so nothing else needs to be said.</returns>
     public bool Eye(bool on)

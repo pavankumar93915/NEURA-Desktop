@@ -24,7 +24,7 @@ public interface IMind
     Task<JsonElement> Must(JsonArray messages, JsonArray tools, bool deep, int maxTokens, CancellationToken c) => Chat(messages, tools, deep, maxTokens, null, c);
 }
 
-/// <summary>Kills child processes with this one, even if it crashes, so a model never outlives ITACHI.</summary>
+/// <summary>Kills child processes with this one, even if it crashes, so a model never outlives NEURA.</summary>
 static class Leash
 {
     [DllImport("kernel32.dll", CharSet = CharSet.Unicode)] static extern nint CreateJobObjectW(nint a, string? n);

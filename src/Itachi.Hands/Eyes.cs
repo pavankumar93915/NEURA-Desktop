@@ -33,9 +33,9 @@ public sealed class Eyes
         var mic = InUse("microphone"); var cap = InUse("graphicsCaptureProgrammatic").Concat(InUse("graphicsCaptureWithoutBorder")).ToList();
         var recording = mic.Concat(cap).Any(a => Recorders.Any(r => a.Contains(r, StringComparison.OrdinalIgnoreCase)));
         if (now - _heavy > TimeSpan.FromSeconds(20)) { _heavy = now; _rendering = Busy(); _downloading = Downloading(); }
-        var act = f != null && Desk.Own.Contains(f.Pid) ? new Itachi.Core.Mind.Activity(_was, .3, "ITACHI is in front", w) : ActivityReader.Read(w, projectWords, Idle);
+        var act = f != null && Desk.Own.Contains(f.Pid) ? new Itachi.Core.Mind.Activity(_was, .3, "NEURA is in front", w) : ActivityReader.Read(w, projectWords, Idle);
         if (act.Kind != _was) { _was = act.Kind; _since = now; }
-        return new(now, act, now - _since, recording, _rendering, _downloading, mic.Any(a => !a.Contains("itachi", StringComparison.OrdinalIgnoreCase)), Idle);
+        return new(now, act, now - _since, recording, _rendering, _downloading, mic.Any(a => !a.Contains("neura", StringComparison.OrdinalIgnoreCase) && !a.Contains("itachi", StringComparison.OrdinalIgnoreCase)), Idle);
     }
 
     /// <summary>Programs Windows itself says are using a device right now.</summary>

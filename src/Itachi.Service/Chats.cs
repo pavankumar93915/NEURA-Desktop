@@ -19,9 +19,9 @@ public sealed class Chats(Kernel k)
     public static readonly object[] Matrix =
     [
         new { service = "ChatGPT", import = "export file (Settings, Data controls, Export)", live = "no", note = "conversations.json or the zip" },
-        new { service = "Claude", import = "export file (Settings, Privacy, Export)", live = "through MCP, when you add ITACHI to Claude Desktop or Claude Code", note = "conversations.json or the zip" },
+        new { service = "Claude", import = "export file (Settings, Privacy, Export)", live = "through MCP, when you add NEURA to Claude Desktop or Claude Code", note = "conversations.json or the zip" },
         new { service = "Gemini", import = "Google Takeout, My Activity, Gemini Apps, as JSON", live = "no", note = "Takeout keeps prompts; answers only where Google includes them" },
-        new { service = "Any site", import = "the “Save to ITACHI” browser button", live = "no", note = "saves the page you are on, only when you press it" },
+        new { service = "Any site", import = "the “Save to NEURA” browser button", live = "no", note = "saves the page you are on, only when you press it" },
     ];
 
     public (int Added, int Updated, int Skipped) Import(string path)
@@ -57,7 +57,7 @@ public sealed class Chats(Kernel k)
     public static IEnumerable<Chat> Read(string json)
     {
         using var d = JsonDocument.Parse(json); var root = d.RootElement; var made = new List<Chat>();
-        if (root.ValueKind == JsonValueKind.Object && root.Num("itachi") != null) { made.Add(new("page:" + Ids.Hash(root.Str("url") ?? root.Str("title") ?? "")[..20], root.Str("source") ?? "page", root.Str("title") ?? "Saved page", Date(root.Str("at")), string.Join("\n\n", root.GetProperty("messages").EnumerateArray().Select(m => $"{m.Str("role")}: {m.Str("text")}")))); return made; }
+        if (root.ValueKind == JsonValueKind.Object && (root.Num("neura") != null || root.Num("itachi") != null)) { made.Add(new("page:" + Ids.Hash(root.Str("url") ?? root.Str("title") ?? "")[..20], root.Str("source") ?? "page", root.Str("title") ?? "Saved page", Date(root.Str("at")), string.Join("\n\n", root.GetProperty("messages").EnumerateArray().Select(m => $"{m.Str("role")}: {m.Str("text")}")))); return made; }
         if (root.ValueKind == JsonValueKind.Object && root.TryGetProperty("conversations", out var inner)) root = inner; if (root.ValueKind != JsonValueKind.Array) throw new InvalidDataException("I don't recognise that export.");
         var activity = new List<(DateTimeOffset At, string Text)>();
         foreach (var c in root.EnumerateArray())

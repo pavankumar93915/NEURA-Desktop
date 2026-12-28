@@ -30,7 +30,7 @@ public sealed unsafe class Engine : IDisposable
     readonly ID3D11Texture2D _ms, _hdr, _zt; readonly ID3D11RenderTargetView _msv, _hdrv; readonly ID3D11DepthStencilView _z; readonly ID3D11ShaderResourceView _hdrs;
     readonly (ID3D11Texture2D T, ID3D11RenderTargetView R, ID3D11ShaderResourceView S, int W, int H)[] _mip; public IDXGISwapChain1 Chain { get; } readonly ID3D11RenderTargetView _out;
     readonly Mesh _quad; readonly Dictionary<string, Mesh> _mesh = []; Fx _last = (Fx)(-1);
-    /// <summary>ITACHI's own eye, in gold, in place of the Sharingan in red.</summary>
+    /// <summary>NEURA's own eye, in gold, in place of the Sharingan in red.</summary>
     public bool Original;
     public float Time, Crimson, Sweep = 9, Bloom = .85f; public readonly float[] Levels = new float[96]; public Matrix4x4 World = Matrix4x4.Identity; public float Alpha = 1;
 

@@ -5,7 +5,7 @@ namespace Itachi.Spatial;
 public enum State { Ambient, Listening, Thinking, Speaking }
 
 /// <summary>
-/// ITACHI's eye: a blue iris inside rings of light. It is small while you work and turns to you when you speak. Only while long
+/// NEURA's eye: a blue iris inside rings of light. It is small while you work and turns to you when you speak. Only while long
 /// reasoning is really running does it turn red, gain its three marks and spin them into the three-bladed wheel. It never decides any of that itself.
 /// </summary>
 public sealed class Oculus(Engine e)
@@ -13,7 +13,7 @@ public sealed class Oculus(Engine e)
     static readonly (float A, float B)[] Parts = [(-20, 88), (100, 172), (184, 328)]; static readonly float[] DeepTurn = [38, -318, 41];
     public Spring X = new(0, 7.5f, .92f), Y = new(0, 7.5f, .92f), R = new(26, 8.5f, .9f); Spring _pupil = new(.36f, 13, .7f), _voice = new(0, 10, .9f), _ign = new(0, 9, 1), _work = new(0, 5, 1), _look = new(0, 5, .9f), _lookY = new(0, 5, .9f);
     public State State { get; private set; } = State.Ambient; public bool Deep { get; private set; } public bool Built { get; private set; } public bool Still, Parked;   // Parked: nothing is happening, so the changed eye holds still too
-    float _boot = -1, _deep = -1, _relax = -1, _turn, _run; public float Level; public bool Mine;   // Mine: the level is ITACHI's voice rather than the owner's
+    float _boot = -1, _deep = -1, _relax = -1, _turn, _run; public float Level; public bool Mine;   // Mine: the level is NEURA's voice rather than the owner's
     /// <summary>Set by whoever plays the sound; motion takes its time from what has been heard.</summary>
     public Func<double>? BootClock, DeepClock; public event Action<string>? Reached; readonly HashSet<string> _sent = [];
     void Fire(string s) { if (_sent.Add(s)) Reached?.Invoke(s); }

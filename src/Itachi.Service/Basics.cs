@@ -10,7 +10,7 @@ namespace Itachi.Service;
 /// <summary>Credentials, encrypted by Windows for this user account only. Values never reach the log, the pipe or a model.</summary>
 public sealed class Secrets(string folder)
 {
-    static readonly byte[] Salt = "itachi.v1"u8.ToArray();
+    static readonly byte[] Salt = "neura.v1"u8.ToArray();
     string File_(string name) => Path.Combine(folder, string.Concat(name.Where(c => char.IsLetterOrDigit(c) || c is '.' or '-')) + ".bin");
     public void Set(string name, string value) { Directory.CreateDirectory(folder); File.WriteAllBytes(File_(name), ProtectedData.Protect(Encoding.UTF8.GetBytes(value), Salt, DataProtectionScope.CurrentUser)); }
     public string? Get(string name) { try { return File.Exists(File_(name)) ? Encoding.UTF8.GetString(ProtectedData.Unprotect(File.ReadAllBytes(File_(name)), Salt, DataProtectionScope.CurrentUser)) : null; } catch (CryptographicException) { return null; } }
@@ -65,7 +65,7 @@ public static class Web
             var s = new System.Net.Sockets.Socket(System.Net.Sockets.SocketType.Stream, System.Net.Sockets.ProtocolType.Tcp) { NoDelay = true };
             try { await s.ConnectAsync(ok, ctx.DnsEndPoint.Port, c); return new System.Net.Sockets.NetworkStream(s, true); } catch { s.Dispose(); throw; }
         },
-    }) { Timeout = TimeSpan.FromSeconds(15), DefaultRequestHeaders = { { "User-Agent", "ITACHI/0.1 (personal desktop assistant)" } } };
+    }) { Timeout = TimeSpan.FromSeconds(15), DefaultRequestHeaders = { { "User-Agent", "NEURA/1.0 (personal desktop assistant)" } } };
 
     public static bool Public(IPAddress a)
     {

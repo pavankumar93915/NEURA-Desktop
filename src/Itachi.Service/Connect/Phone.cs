@@ -14,7 +14,7 @@ namespace Itachi.Service;
 public sealed class Box(byte[] master)
 {
     readonly byte[] _key = Derive(master, "box"); public string Pc { get; } = B64(Derive(master, "pc")); public string Phone { get; } = B64(Derive(master, "phone"));
-    static byte[] Derive(byte[] m, string what) => HKDF.DeriveKey(HashAlgorithmName.SHA256, m, 32, new byte[32], Encoding.UTF8.GetBytes("itachi/v1/" + what));
+    static byte[] Derive(byte[] m, string what) => HKDF.DeriveKey(HashAlgorithmName.SHA256, m, 32, new byte[32], Encoding.UTF8.GetBytes("neura/v1/" + what));
     public static string B64(byte[] b) => Convert.ToBase64String(b).TrimEnd('=').Replace('+', '-').Replace('/', '_');
     public static byte[] Raw(string s) => Convert.FromBase64String(s.Replace('-', '+').Replace('_', '/').PadRight((s.Length + 3) / 4 * 4, '='));
     public static string Print(string token) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(token)));

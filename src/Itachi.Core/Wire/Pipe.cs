@@ -8,12 +8,12 @@ namespace Itachi.Core.Wire;
 public sealed record Frame(string? Id, string? Method, JsonElement? Params, JsonElement? Result, string? Error, string? Event, JsonElement? Data);
 
 /// <summary>
-/// Local conversation between ITACHI's processes: one JSON object per line over a named pipe that Windows restricts to
+/// Local conversation between NEURA's processes: one JSON object per line over a named pipe that Windows restricts to
 /// the signed-in user. There is no network listener of any kind.
 /// </summary>
 public abstract class Peer
 {
-    public static string Name => Environment.GetEnvironmentVariable("ITACHI_PIPE") ?? "itachi-core";
+    public static string Name => Environment.GetEnvironmentVariable("NEURA_PIPE") ?? "neura-core";
     protected const int MaxLine = 4 * 1024 * 1024;
     protected static string Line(object f) => JsonSerializer.Serialize(f, Json.Options) + "\n";
 
@@ -137,13 +137,13 @@ public sealed class PipeClient : Peer, IDisposable
         }
         catch (Exception e) when (e is IOException or OperationCanceledException or ObjectDisposedException or JsonException) { }
         p.Dispose();
-        foreach (var k in _wait.Keys) if (_wait.TryRemove(k, out var t)) t.TrySetException(new IOException("ITACHI's core stopped."));
+        foreach (var k in _wait.Keys) if (_wait.TryRemove(k, out var t)) t.TrySetException(new IOException("NEURA's core stopped."));
         Connected?.Invoke(false);
     }
 
     public async Task<JsonElement> Call(string method, object? args = null, int ms = 120_000)
     {
-        if (_w == null || !IsConnected) throw new IOException("ITACHI's core isn't running.");
+        if (_w == null || !IsConnected) throw new IOException("NEURA's core isn't running.");
         var id = Interlocked.Increment(ref _n).ToString(); var t = new TaskCompletionSource<JsonElement>(TaskCreationOptions.RunContinuationsAsynchronously); _wait[id] = t;
         await _gate.WaitAsync();
         try { await _w.WriteAsync(Line(new { id, method, @params = args ?? new { } })); } finally { _gate.Release(); }

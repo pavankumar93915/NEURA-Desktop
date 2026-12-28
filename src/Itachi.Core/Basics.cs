@@ -17,7 +17,7 @@ public sealed class FakeClock(DateTimeOffset start) : IClock
 /// <summary>Who is speaking. Only <see cref="Owner"/> can approve, grant or change settings.</summary>
 public enum Origin { Owner, System, Model, External }
 
-/// <summary>How sure ITACHI is that something is true. Never collapse these into a plain yes/no.</summary>
+/// <summary>How sure NEURA is that something is true. Never collapse these into a plain yes/no.</summary>
 public enum Certainty { Observed, Assumed, Proposed, Confirmed }
 
 public static class Json
@@ -49,8 +49,8 @@ public static class Ids
 public static class Paths
 {
     /// <summary>All mutable state lives under one folder so it can be inspected, backed up or deleted in one move.</summary>
-    public static string Data { get; set; } = Environment.GetEnvironmentVariable("ITACHI_DATA") ?? FindRoot("data");
-    public static string Models { get; set; } = Environment.GetEnvironmentVariable("ITACHI_MODELS") ?? FindRoot("models");
+    public static string Data { get; set; } = Environment.GetEnvironmentVariable("NEURA_DATA") ?? FindRoot("data");
+    public static string Models { get; set; } = Environment.GetEnvironmentVariable("NEURA_MODELS") ?? FindRoot("models");
     public static string In(params string[] parts)
     {
         var p = Path.Combine([Data, .. parts]);
@@ -61,7 +61,7 @@ public static class Paths
     static string FindRoot(string leaf)
     {
         for (var d = new DirectoryInfo(AppContext.BaseDirectory); d != null; d = d.Parent)
-            if (File.Exists(Path.Combine(d.FullName, "itachi.root"))) return Path.Combine(d.FullName, leaf);
-        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Itachi", leaf);
+            if (File.Exists(Path.Combine(d.FullName, "neura.root"))) return Path.Combine(d.FullName, leaf);
+        return Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Neura", leaf);
     }
 }

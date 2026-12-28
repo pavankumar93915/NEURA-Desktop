@@ -12,7 +12,7 @@ public sealed record Fact(string Id, string Entity, string Key, string Value, Ce
 public sealed record Contradiction(Fact Current, Fact Incoming);
 
 /// <summary>
-/// What ITACHI knows, as facts about connected entities. Nothing is overwritten: a correction replaces a fact and keeps
+/// What NEURA knows, as facts about connected entities. Nothing is overwritten: a correction replaces a fact and keeps
 /// the old one with the reason, so "why do you think that?" always has an answer.
 /// </summary>
 public sealed partial class Memory(Db db, EventLog events, IClock clock)
@@ -104,7 +104,7 @@ public sealed partial class Memory(Db db, EventLog events, IClock clock)
 
     public bool Forget(string factId, Origin by)
     {
-        if (by != Origin.Owner) throw new UnauthorizedAccessException("Only the owner can make ITACHI forget.");
+        if (by != Origin.Owner) throw new UnauthorizedAccessException("Only the owner can make NEURA forget.");
         var ok = false;
         db.Tx(() =>
         {
@@ -127,7 +127,7 @@ public sealed partial class Memory(Db db, EventLog events, IClock clock)
 
     public string Export()
     {
-        var b = new StringBuilder("# What ITACHI remembers\n");
+        var b = new StringBuilder("# What NEURA remembers\n");
         foreach (var e in Entities())
         {
             var facts = db.Query("SELECT * FROM facts WHERE entity=$id ORDER BY key, created", new { id = e.Id }, MapF);

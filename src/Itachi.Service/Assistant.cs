@@ -234,7 +234,7 @@ public sealed partial class Assistant(Kernel k)
             case "workspace": return await Workspace(g, text, c, i["which"] is { } wh && Regex.IsMatch(wh, "previous|last|project|प्रोजेक्ट", RegexOptions.IgnoreCase));
             case "settings.open":
             {
-                var exe = Path.Combine(AppContext.BaseDirectory, "ItachiSettings.exe"); if (!File.Exists(exe)) return new("The settings window isn't installed next to me.", Note("The settings window isn't installed next to me.", "warn"));
+                var exe = Path.Combine(AppContext.BaseDirectory, "NeuraSettings.exe"); if (!File.Exists(exe)) return new("The settings window isn't installed next to me.", Note("The settings window isn't installed next to me.", "warn"));
                 System.Diagnostics.Process.Start(new System.Diagnostics.ProcessStartInfo(exe) { UseShellExecute = false })?.Dispose(); return Say("Settings are open.", "Settings khol di hain.", "सेटिंग्स खुल गई हैं।");
             }
             case "workspace.set":
@@ -367,7 +367,7 @@ public sealed partial class Assistant(Kernel k)
     public string About => k.Settings.Get("about") is { Length: > 0 } a ? ": " + a.Trim().TrimEnd('.') : "";
 
     string Persona(string lang, bool deep) => $"""
-        You are ITACHI, the personal intelligence system of one person{About}. Calm, precise, quietly witty when the moment is light, never servile, never flattering. Address them as "{Sir}" at most once.
+        You are NEURA, the personal intelligence system of one person{About}. Calm, precise, quietly witty when the moment is light, never servile, never flattering. Address them as "{Sir}" at most once.
         Reply in {(lang == "hi" ? "Hindi in Devanagari" : lang == "hinglish" ? "natural Hinglish in Latin letters" : "English")}, matching how they spoke.
         Begin with the answer or recommendation itself, as a short sentence, then the reasons.
         Your reply is spoken aloud and shown as one short text: {(deep ? "up to 120 words" : "one to three sentences")}, no markdown, no lists, no emoji.

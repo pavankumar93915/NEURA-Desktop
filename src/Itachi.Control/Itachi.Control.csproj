@@ -1,8 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <AssemblyName>ItachiSettings</AssemblyName>
-    <ApplicationIcon>..\..\assets\itachi.ico</ApplicationIcon>
+    <AssemblyName>NeuraSettings</AssemblyName>
+    <ApplicationIcon>..\..\assets\neura.ico</ApplicationIcon>
     <RootNamespace>Itachi.Control</RootNamespace>
     <UseWPF>true</UseWPF>
     <ApplicationManifest>..\Itachi.Shell\app.manifest</ApplicationManifest>

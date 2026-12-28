@@ -14,7 +14,7 @@ namespace Itachi.Tests;
 public class PhoneTests : IDisposable
 {
     readonly string _dir = Path.Combine(Path.GetTempPath(), "itachi-phone-" + Guid.NewGuid().ToString("n")); readonly Kernel k; readonly Connectors n; readonly string _root = Root(), _url; Process? _node; readonly string _key; readonly Box _box;
-    static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !File.Exists(Path.Combine(d.FullName, "itachi.root"))) d = d.Parent; return d!.FullName; }
+    static string Root() { var d = new DirectoryInfo(AppContext.BaseDirectory); while (d != null && !File.Exists(Path.Combine(d.FullName, "neura.root"))) d = d.Parent; return d!.FullName; }
     public PhoneTests()
     {
         k = new(_dir, minds: _ => [new Scripted("local")]); n = k.Connectors = new(k); var t = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0); t.Start(); var port = ((IPEndPoint)t.LocalEndpoint).Port; t.Stop(); _url = $"http://localhost:{port}";
