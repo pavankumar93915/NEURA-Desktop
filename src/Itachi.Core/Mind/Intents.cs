@@ -89,12 +89,28 @@ public static class Router
         ("stop", @"^(stop[.,]? stop.{0,12}|stop talking|stop|stop it|stop everything|abort|freeze|ruko|ruk jao|ruk ja|bas|bas karo|रुको|रुक जाओ|बस|बस करो)[.!]*$"),
         ("resume", @"^(resume|you can continue|start working again|phir se shuru karo)[.!]*$"),
         ("undo", @"^(undo|undo that|put it back|wapas karo|वापस करो)[.!]*$"),
-        ("focus.stop", @"^(stop|cancel|end|pause) (the )?(focus|pomodoro|timer)( mode)?[.!]*$|^(focus|timer) (band|roko|khatam)( karo)?[.!]*$|^(फोकस|टाइमर) (बंद|रोको|खत्म)( करो)?[.!]*$"),
+        ("focus.pause", @"^(pause) (the )?(focus|pomodoro|timer)( mode| session)?[.!]*$"),
+        ("focus.resume", @"^(resume|unpause) (the )?(focus|pomodoro|timer)( mode| session)?[.!]*$"),
+        ("focus.stats", @"^(?:focus|pomodoro) (?:stats|status|history|summary|streak)[.!]*$|^how (?:much|long) (?:did i focus|focus time)(?: is)? (?:left|today|remaining)\??$"),
+        ("focus.stop", @"^(stop|cancel|end) (the )?(focus|pomodoro|timer)( mode)?[.!]*$|^(focus|timer) (band|roko|khatam)( karo)?[.!]*$|^(फोकस|टाइमर) (बंद|रोको|खत्म)( करो)?[.!]*$"),
         ("focus.start", @"^(?:start |begin |set |do )?(?:a )?(?<n>\d{1,3})[ -]?(?:min|mins|minute|minutes|मिनट)(?: ka| ki)? (?:deep )?(?:focus|pomodoro)(?: timer| session| mode)?(?: shuru karo| lagao| start)?[.!]*$|^(?:start |begin )?(?:deep )?(?:focus|pomodoro)(?: mode| session| timer)?(?: for (?<n>\d{1,3})[ -]?(?:min|mins|minute|minutes)?)?[.!]*$|^(?:focus|pomodoro)(?: mode)? (?:shuru karo|lagao)(?: (?<n>\d{1,3}) (?:min|mins|minute|मिनट))?[.!]*$"),
+        ("note.pin", @"^(?<op>pin|unpin) (?:the )?note (?<q>.+?)[.!]*$"),
+        ("note.delete", @"^(?:delete|remove) (?:the )?note (?<q>.+?)[.!]*$"),
+        ("note.search", @"^(?:search|find) (?:my |all )?notes?(?: for| about)? (?<q>.+?)\??[.!]*$"),
+        ("note.list", @"^(?:show|list|view|open)?(?: me)?(?: my| all)?(?: (?<pinned>pinned))? notes?[.!]*$|^(?:mere )?notes? (?:dikhao|batao)[.!]*$|^(?:मेरे )?नोट्स? (?:दिखाओ|बताओ)[.!]*$"),
+        ("note.add", @"^(?:take a note|add(?: a)? note|quick note|note:|likho|लिखो|नोट:)[ :,]*(?<text>.+)$"),
+        ("habit.remove", @"^(?:remove|delete|stop tracking)(?: the)? habit[ :,]*(?<name>.+?)[.!]*$"),
+        ("habit.add", @"^(?:add|new|create|track)(?: a)? habit[ :,]*(?<name>.+?)[.!]*$|^habit (?:add|shuru) karo[ :,]*(?<name>.+?)[.!]*$"),
+        ("habit.done", @"^(?:did(?: my)? habit|mark habit(?: done)?|completed? habit|habit done|log habit)[ :,]*(?<name>.+?)[.!]*$|^(?<name>.+?) habit (?:done|ho gaya|complete|kar liya)[.!]*$"),
+        ("habit.list", @"^(?:show|list|check)?(?: me)?(?: my)? (?:habits?|streaks?|habit status|daily streaks?)\??[.!]*$|^(?:mere )?(?:habits?|streaks?) (?:dikhao|batao|status)[.!]*$|^(?:मेरी |मेरे )?आदतें (?:दिखाओ|बताओ)[.!]*$"),
+        ("theme.set", @"^(?:switch|change|set)(?: the)?(?: color| colour)? theme (?:to )?(?<theme>crimson|amber|violet|ghost|emerald|cobalt|red|purple|green|blue|white)[.!]*$|^(?<theme>crimson|amber|violet|ghost|emerald|cobalt) (?:theme|mode)(?: lagao| karo| set karo)?[.!]*$|^theme (?<theme>crimson|amber|violet|ghost|emerald|cobalt|red|purple|green|blue|white)(?: lagao| karo| set karo)?[.!]*$"),
+        ("sys.quick", @"^(?:check |show |what'?s |what is )?(?:my )?(?<stat>battery(?: level| status| percentage)?|ram(?: usage)?|memory usage|disk(?: space| usage)?|storage(?: space)?|uptime|local ip|ip address)\??[.!]*$|^(?:battery|ram|disk) (?:kitna|kitni|status)(?: hai)?\??[.!]*$"),
         ("report.daily", @"^(?:generate |make |create |export |save |show )?(?:me )?(?:a |my |the )?(?:today'?s |daily |day )?report[.!]*$|^(?:aaj ki |daily )?report (?:banao|bana do|nikalo|dikhao)[.!]*$|^(?:आज की |डेली )?रिपोर्ट (?:बनाओ|बना दो|दिखाओ)[.!]*$"),
+        ("clipboard.clean", @"^(?:clean|sanitize|strip)(?: up)?(?: my| the| this)? clipboard(?: url| link)?[.!]*$"),
+        ("clipboard.save", @"^save(?: my| the| this)? clipboard(?: (?:as(?: a)? note|to notes))?[.!]*$"),
         ("clipboard", @"^(?<op>summarize|summarise|explain|fix grammar(?: in)?|proofread|improve|translate|read|check)(?: (?:my|the|this))? clipboard(?: text)?[.!]*$|^clipboard (?:ko )?(?<op>summarize|explain|fix|read|samjhao|padho)(?: karo)?[.!]*$"),
         ("ai.switch", @"^(?:switch to|use|change (?:ai |model )?to|set (?:ai |provider )?to) (?<provider>gemini|openai|chatgpt|claude|anthropic|groq|openrouter|ollama|local)[.!]*$|^(?<provider>gemini|openai|chatgpt|claude|anthropic|groq|openrouter|ollama|local) (?:lagao|use karo|chalu karo|set karo)[.!]*$"),
-        ("routine", @"^(?:start |enable |enter |open |activate )?(?<mode>coding|study|focus) (?:mode|routine|session)[.!]*$|^(?<mode>coding|study) (?:mode )?(?:shuru karo|lagao|chalu karo)[.!]*$"),
+        ("routine", @"^(?:start |enable |enter |open |activate )?(?<mode>coding|study|focus|morning|evening|wind[- ]?down|deep|meeting) (?:mode|routine|session)[.!]*$|^(?<mode>coding|study|morning|evening) (?:mode |routine )?(?:shuru karo|lagao|chalu karo)[.!]*$"),
         ("weather.brief", @"^(?:what'?s |what is )?(?:the )?(?:weather|morning briefing|news and weather|weather today)(?: (?:in|for) (?<city>[a-zA-Z ]{2,30}))?\??[.!]*$|^(?:aaj ka )?mausam(?: kaisa hai)?\??[.!]*$|^(?:आज का )?मौसम(?: कैसा है)?\??[.!]*$"),
         ("approve", @"^(?:(?:yes|ok|okay|arre|are|bhai|haan?|ji|maine kaha(?: na)?|mene kaha|अरे|हाँ|हां|जी|ओके|भाई|मैंने कहा(?: ना)?|मैंने बोला)[, ]+)*(?:(?:approved?|go ahead|do it|allowed|allow it|permission granted|you have (?:my )?permission|kar (?:do|de|na)|karo|कर (?:दो|दे|ना)|करो)(?: na| ना| bhai| भाई| please)*|(?:(?:meri|mera|mere|taraf se|meri taraf se|मेरी|मेरी तरफ से)[, ]+)*(?:anumati|permission|parmishan|sahmati|ijaa?zat|approval|अनुमति|परमिशन|पर्मिशन|सहमति|इजाज़त|इजाजत|मंज़ूरी|मंजूरी) (?:hai|he|di|de di|dee|है|हैं|दी|दे दी|दिया|दे रहा हूँ)(?:[,.। ]+.{2,24})?)[.!।]*$"),
         ("decline", @"^(no[, ]*)?(decline|don'?t|don'?t do it|cancel that|mat karo|nahi|रहने दो|मत करो|नहीं)[.!]*$"),
@@ -137,8 +153,8 @@ public static class Router
         ("help", @"^(help|what can you do|commands|(tum )?kya kar sakte ho|(तुम )?क्या कर सकते हो)\??$"),
         ("panels", @"^(please )?(?<all>close|hide|clear|dismiss|remove)( all| every)?( of)?( the| my| your)? ?(everything|all|windows|panels|screen)( please)?[.!]*$|^(?<all>sab|saari|सब|सारी) (windows? |विंडो )?(band|hata|बंद|हटा) ?(karo|kar do|o|do|करो|कर दो|ओ|दो)?[.!]*$"),
         ("panels", @"^(please )?(?<last>close|hide|dismiss)( this| that| the| the last)? (window|panel)[.!]*$|^(?<last>ye|yeh|यह|ये) (window |विंडो )?(band|hata|बंद|हटा) ?(karo|kar do|o|do|करो|कर दो|ओ|दो)?[.!]*$"),
-        ("panels", @"^(please )?(?<shut>close|hide|dismiss)( the| my)? (?<kind>system|today|knowledge|research|task|answer|chats?|memory|usage|telemetry|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
-        ("panels", @"^(please )?(?<open>show|open)( me)?( the| my)? (?<kind>system|chats?|memory|usage|telemetry|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
+        ("panels", @"^(please )?(?<shut>close|hide|dismiss)( the| my)? (?<kind>system|today|knowledge|research|task|answer|chats?|memory|usage|notes?|habits?|telemetry|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
+        ("panels", @"^(please )?(?<open>show|open)( me)?( the| my)? (?<kind>system|chats?|memory|usage|notes?|habits?|telemetry|prototype controls?|controls)( status| awareness)?( window| panel)?[.!]*$"),
         ("hide", @"^(hide|dismiss|go away|close( it| this)?|chhupo|hat jao|हट जाओ|that'?s all|thanks?( you)?|shukriya|dhanyavaad|धन्यवाद|शुक्रिया)[.!]*$"),
     }).Concat(Daily.Last).Concat(new (string, string)[]
     {
@@ -151,7 +167,7 @@ public static class Router
     static readonly Regex Wake = new(@"^\s*(hey|ok|okay|hi|arre|sun|suno|अरे|सुनो)?[ ,]*(?:(neura|newra|nura|न्यूरा|jarvis|जार्विस|जारविस|itachi|itaachi|इताची|इटाची)(?!\w)[ ,.!:।]*)+", O);
     static readonly Regex Chain = new(@"(?<!\w)(and then|then|after that|aur phir|uske baad|और फिर|उसके बाद)(?!\w)", O);
     static readonly Regex Join = new(@"(?<!\w)(and|aur|और)(?!\w)", O);
-    static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho"];
+    static readonly HashSet<string> HinglishWords = ["hai", "karo", "kar", "kya", "mujhe", "mera", "meri", "mere", "kholo", "khol", "ka", "ki", "ke", "ko", "aaj", "kal", "batao", "nahi", "haan", "aur", "mein", "yaad", "kaun", "kahan", "kitna", "kitne", "raha", "gaya", "gayi", "abhi", "tum", "bhai", "dikhao", "wala", "wali", "chahiye", "dena", "lagao", "band", "ruko", "ruk", "jao", "bas", "chup", "raho", "likho"];
 
     /// <summary>en, hi (Devanagari) or hinglish. Replies follow the language that was spoken, not a setting.</summary>
     public static string Language(string text)
@@ -191,6 +207,9 @@ public static class Router
     {
         if (Sharingan.Asked(t) is { } eye) return new("sharingan", lang, new() { ["on"] = eye ? "1" : "0" });
         if (Sums.Read(t) is { } sum) return new("sum", lang, new() { ["shown"] = sum.Shown, ["value"] = sum.Value.ToString("R", CultureInfo.InvariantCulture) });
+        if (Converter.Unit(t) is { } u) return new("unit.convert", lang, new() { ["summary"] = u.Summary, ["value"] = u.Value, ["detail"] = u.Detail });
+        if (Converter.Currency(t) is { } fx) return new("currency.convert", lang, new() { ["amount"] = fx.Amount.ToString("R", CultureInfo.InvariantCulture), ["from"] = fx.From, ["to"] = fx.To });
+        if (Converter.WorldTime(t, DateTimeOffset.Now) is { } tz) return new("world.time", lang, new() { ["raw"] = t, ["label"] = tz.Label });
         foreach (var (name, rx) in Rules)
         {
             var m = rx.Match(t);

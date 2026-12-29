@@ -53,6 +53,10 @@ public static class Tone
                 Cyan = new(.92f, .52f, .08f, 1); Ink = new(1f, .76f, .38f, 1); Crimson = new(1f, .62f, .12f, 1); Black = new(.032f, .018f, .006f, 1); break;
             case "violet":
                 Cyan = new(.58f, .16f, .92f, 1); Ink = new(.80f, .56f, 1f, 1); Crimson = new(.76f, .22f, 1f, 1); Black = new(.020f, .008f, .036f, 1); break;
+            case "emerald":
+                Cyan = new(.06f, .72f, .50f, 1); Ink = new(.45f, .94f, .76f, 1); Crimson = new(.10f, .86f, .60f, 1); Black = new(.006f, .028f, .020f, 1); break;
+            case "cobalt":
+                Cyan = new(.20f, .46f, .96f, 1); Ink = new(.56f, .78f, 1f, 1); Crimson = new(.26f, .58f, 1f, 1); Black = new(.008f, .016f, .038f, 1); break;
             case "ghost":
                 Cyan = new(.78f, .82f, .88f, 1); Ink = new(.95f, .97f, 1f, 1); Crimson = new(1f, .24f, .28f, 1); Black = new(.016f, .018f, .022f, 1); break;
             default:

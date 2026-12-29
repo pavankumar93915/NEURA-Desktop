@@ -17,14 +17,14 @@ public static class Tools
     public static string Doing(string tool) => tool switch
     {
         "web_read" => "Reading a page", "news_search" => "Checking the news", "look_up" => "Looking it up", "github_search" => "Searching GitHub", "app_open" => "Opening an app", "page_open" => "Opening a page", "press" => "Pressing it", "type_text" => "Typing", "screen_look" => "Looking at the screen", "scroll" => "Scrolling", "plan_read" => "Checking your plan", "task_add" or "task_set" => "Updating your tasks",
-        "memory_search" => "Remembering", "memory_save" => "Saving that", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "volume" => "Changing the volume", "window" => "Arranging windows", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
+        "memory_search" => "Remembering", "memory_save" => "Saving that", "note_add" => "Saving a note", "note_search" => "Searching notes", "note_delete" => "Removing a note", "habit_list" or "habit_log" => "Updating habits", "focus_stats" => "Checking focus stats", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "volume" => "Changing the volume", "window" => "Arranging windows", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
     };
 
     /// <summary>Tools that do something to a window, so they are judged by what the owner said.</summary>
     public static bool Acts(string tool) => tool is "press" or "type_text" or "window";
 
     /// <summary>What another assistant on this PC may use, once the owner turned that on. No input, no pages, no mail.</summary>
-    static readonly HashSet<string> ForAgents = ["plan_read", "task_add", "task_set", "memory_search", "memory_save", "chat_search", "chat_read", "calendar_read"];
+    static readonly HashSet<string> ForAgents = ["plan_read", "task_add", "task_set", "memory_search", "memory_save", "note_add", "note_search", "habit_list", "habit_log", "focus_stats", "chat_search", "chat_read", "calendar_read"];
     public static List<Tool> Agents(Kernel k) => !k.Settings.Flag("mcp") ? throw new InvalidOperationException("Access for other assistants is off. The owner can turn on “mcp” in NEURA's settings.") : [.. For(k, k.Assistant, "another assistant", "en", new Run(), (_, s) => k.Show(s), _ => { }).Where(t => ForAgents.Contains(t.Name))];
 
     public static List<Tool> For(Kernel k, Assistant a, string trigger, string lang, Run run, Action<string, Scene> asked, Action<Scene> show)
@@ -151,6 +151,45 @@ public static class Tools
                 return Act("task.write", new { at = w.At, what }, $"Remind you: {what}", _ => { made = k.Reminders.Add(w.At, what, "note", lang); return Task.FromResult(new Outcome(true, $"Reminder set for {Phrase.Clock(w.At)} {Phrase.Day(w.At, k.Clock.Now)}.", true)); }, c, () => { k.Reminders.Cancel(made!.Id); return Task.FromResult(new Outcome(true, "")); });
             }),
             new("weather", "Today's and the next two days' weather for a place.", Obj(new { place = S("city; leave out for the owner's own") }), async (e, c) => { var p = e.Str("place") ?? k.Settings.Get("city"); if (string.IsNullOrWhiteSpace(p)) return "The owner's city isn't known. Ask for it."; var w = await Sky.Look(p, c); return w == null ? "No such place found." : $"{w.Place} now {w.Temp:0}°C, {Sky.Words(w.Code)}, humidity {w.Humidity}%. " + string.Join(" ", w.Days.Select((d, i) => $"{(i == 0 ? "Today" : i == 1 ? "Tomorrow" : "The day after")}: {d.Min:0} to {d.Max:0}°C, {Sky.Words(d.Code)}, {d.Rain}% chance of rain.")); }),
+            new("note_add", "Save a quick note or scratchpad entry. Never store secrets.", Obj(new { text = S("note content"), tag = S("optional short tag like work, idea, coding"), pinned = new { type = "boolean" } }, "text"), (e, c) =>
+            {
+                var txt = Need(e, "text");
+                if (Converter.LooksSecret(txt)) return Task.FromResult("I don't store secrets or API keys in notes.");
+                var tag = e.Str("tag") ?? "general"; var pin = e.Bool("pinned") == true; QuickNote? made = null;
+                return Act("memory.write", new { note = txt, tag, pin }, $"Save note “{(txt.Length > 40 ? txt[..38] + "…" : txt)}”", _ => { made = k.Notes.Add(txt, tag, pin); k.Pipe.Broadcast("notes.changed"); return Task.FromResult(new Outcome(true, $"Saved note “{made.Title}”.", true)); }, c, () => { if (made != null) k.Notes.Delete(made.Id); k.Pipe.Broadcast("notes.changed"); return Task.FromResult(new Outcome(true, "")); });
+            }),
+            new("note_search", "List or search the owner's quick notes.", Obj(new { query = S("optional search words; omit to list recent notes"), pinned = new { type = "boolean" } }), (e, _) =>
+            {
+                run.Private = true;
+                var q = e.Str("query");
+                var hits = string.IsNullOrWhiteSpace(q) ? k.Notes.List(12, e.Bool("pinned") == true) : k.Notes.Search(q, 12);
+                return Task.FromResult(hits.Count == 0 ? "No matching notes." : string.Join("\n", hits.Select(n => $"{(n.Pinned ? "★ " : "")}[{n.Id}] ({n.Tag}) {n.Title}: {n.Body.Replace('\n', ' ')}")));
+            }),
+            new("note_delete", "Delete one quick note by id or search words.", Obj(new { query = S("note id or title words") }, "query"), (e, c) =>
+            {
+                var n = k.Notes.Find(Need(e, "query")) ?? throw new ArgumentException("No matching note found.");
+                QuickNote? gone = null;
+                return Act("memory.write", new { deleteNote = n.Id }, $"Delete note “{n.Title}”", _ => { gone = k.Notes.Delete(n.Id); k.Pipe.Broadcast("notes.changed"); return Task.FromResult(new Outcome(gone != null, gone != null ? $"Deleted note “{gone.Title}”." : "Note not found.", gone != null)); }, c, () => { if (gone != null) k.Notes.Add(gone.Body, gone.Tag, gone.Pinned); k.Pipe.Broadcast("notes.changed"); return Task.FromResult(new Outcome(true, "")); });
+            }),
+            new("habit_list", "List all tracked daily habits with today's status, current streak, and best streak.", Obj(new { }), (_, _) =>
+            {
+                run.Private = true;
+                var all = k.Habits.All();
+                return Task.FromResult(all.Count == 0 ? "No habits tracked yet." : Json.Write(all));
+            }),
+            new("habit_log", "Log completion of a daily habit (or create it if requested).", Obj(new { name = S("habit name"), create = new { type = "boolean" } }, "name"), (e, c) =>
+            {
+                var name = Need(e, "name"); var create = e.Bool("create") == true;
+                if (create && k.Habits.Find(name) == null)
+                    return Act("task.write", new { habit = name }, $"Add habit “{name}”", _ => { var h = k.Habits.Add(name); k.Pipe.Broadcast("habits.changed"); return Task.FromResult(new Outcome(true, $"Now tracking habit “{h.Name}”.", true)); }, c);
+                var existing = k.Habits.Find(name) ?? throw new ArgumentException($"No habit matching “{name}”.");
+                return Act("task.write", new { habitLog = existing.Name }, $"Log habit “{existing.Name}”", _ => { var h = k.Habits.Log(existing.Id)!; k.Pipe.Broadcast("habits.changed"); return Task.FromResult(new Outcome(true, $"Logged “{h.Name}”. Streak: {h.CurrentStreak}d (best {h.LongestStreak}d).", true)); }, c, () => { k.Habits.UndoToday(existing.Id); k.Pipe.Broadcast("habits.changed"); return Task.FromResult(new Outcome(true, "")); });
+            }),
+            new("focus_stats", "Read today's focus timer state and persistent focus productivity statistics.", Obj(new { }), (_, _) =>
+            {
+                run.Private = true;
+                return Task.FromResult(Json.Write(new { current = k.Focus.Status(), stats = k.Focus.Stats() }));
+            }),
             new("show", "Put a comparison or a list of facts on screen while you speak. Only values you got from tools or the owner.", Obj(new { title = S("heading"), columns = new { type = "array", items = new { type = "string" } }, rows = new { type = "array", items = new { type = "array", items = new { type = "string" } } }, source = S("where the values come from") }, "title", "columns", "rows"), (e, _) =>
             {
                 var cols = e.GetProperty("columns").EnumerateArray().Select(x => x.ToString()).ToArray(); var rows = e.GetProperty("rows").EnumerateArray().Select(r => r.EnumerateArray().Select(x => x.ToString()).ToArray()).ToArray(); Part body = cols.Length == 2 ? new Facts([.. rows.Select(r => new FactItem(r[0], r[1]))]) : new Comparison(cols, rows);

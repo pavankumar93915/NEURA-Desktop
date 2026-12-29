@@ -12,6 +12,15 @@
 
 NEURA is a rebranded, black-and-crimson customized build derived from **ITACHI 0.9.0** (MIT). It plans your day, remembers facts with SQLite FTS5, talks and listens in English/Hindi/Hinglish, controls Windows apps safely through Guardian permissions, and runs cloud or local AI models.
 
+## Highlights
+
+- **Quick Notes & Scratchpad:** SQLite FTS5 notes with pin/unpin, search, delete with undo, `save clipboard` (with secret detection), Spatial `NotesPanel`, and AI/MCP tools.
+- **Habits & Daily Streaks:** Track daily habits with live current & longest streaks, Spatial `HabitsPanel`, and daily report integration.
+- **Focus Timer 2.0:** Pomodoro countdown with pause/resume, persistent session history, daily focus minutes & streak tracking, and `NeuraCorePanel` readout.
+- **Smart Converter & URL Cleaner:** Instant offline unit and timezone conversion (`"5 km to miles"`, `"5 pm PST in IST"`), cached live FX currency conversion (`open.er-api.com`), and `clean clipboard` URL tracking-param stripper.
+- **6 Obsidian Themes & Voice Switching:** Switch instantly between `crimson`, `amber`, `violet`, `emerald`, `cobalt`, and `ghost` from Settings or by voice.
+- **System Quick-Stats & Routines:** Instant voice readouts for `battery`, `ram`, `disk`, `uptime`, and local LAN `ip`; `morning`, `evening`, `coding`, `study`, `deep`, `focus`, and `meeting` routines; enriched Markdown/HTML daily reports.
+
 ## Executables
 
 | Program | Project | Purpose |

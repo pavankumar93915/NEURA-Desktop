@@ -97,8 +97,8 @@ public sealed class Cockpit(Engine e, Words w) : Panel(e, w)
 public sealed class Dock(Engine e, Words w, Func<string, bool> on) : Panel(e, w)
 {
     public override string Id => "dock"; protected override bool AlwaysClose => false; float _hot; int _over = -1;
-    static readonly (string Id, string Icon, string Name)[] Items = [("talk", "\uE720", "Talk"), ("type", "\uE765", "Type"), ("show.today", "\uE787", "Today"), ("show.chats", "\uE8F2", "Chats"), ("show.memory", "\uE950", "Memory"), ("show.usage", "\uE9D2", "Usage"), ("show.vitals", "\uE9D9", "System"), ("show.neura", "\uE945", "Telemetry"), ("deep", "\uE7B3", "Neural Core"), ("review", "\uE713", "Controls"), ("hud", "\uE711", "Close")];
-    public override void Build() { W = 990; H = 92; Framed = false; } protected override (float X, float Y) CloseAt => (-900, -900);
+    static readonly (string Id, string Icon, string Name)[] Items = [("talk", "\uE720", "Talk"), ("type", "\uE765", "Type"), ("show.today", "\uE787", "Today"), ("show.notes", "\uE70B", "Notes"), ("show.habits", "\uE73E", "Habits"), ("show.chats", "\uE8F2", "Chats"), ("show.memory", "\uE950", "Memory"), ("show.usage", "\uE9D2", "Usage"), ("show.vitals", "\uE9D9", "System"), ("show.neura", "\uE945", "Telemetry"), ("deep", "\uE7B3", "Neural Core"), ("review", "\uE713", "Controls"), ("hud", "\uE711", "Close")];
+    public override void Build() { W = 1140; H = 92; Framed = false; } protected override (float X, float Y) CloseAt => (-900, -900);
     protected override bool Live => _hot > .001f && _hot < .999f;
     protected override void Paint()
     {
@@ -200,10 +200,10 @@ public sealed class LinksPanel(Engine e, Words w) : Panel(e, w)
 public sealed class NeuraCorePanel(Engine e, Words w) : Panel(e, w)
 {
     public override string Id => "neura"; public override string Name => "NEURA Core";
-    public bool Online, Deep, Halted, HistoryIntact = true, Turning = true;
+    public bool Online, Deep, Halted, HistoryIntact = true, Turning = true, FocusPaused;
     public string Mode = "–", Autonomy = "–", Model = "–", FocusLabel = "Focus";
-    public int MemoryMb, Pending, FocusLeft;
-    protected override bool Live => Turning || FocusLeft > 0;
+    public int MemoryMb, Pending, FocusLeft, FocusTodayMin, FocusStreak;
+    protected override bool Live => Turning || (FocusLeft > 0 && !FocusPaused);
     public override void Build() { W = 440; H = 222; }
     protected override void Paint()
     {
@@ -229,9 +229,9 @@ public sealed class NeuraCorePanel(Engine e, Words w) : Panel(e, w)
             Text(label, Role.Label, 13.5f, rx, y, 130, Tone.Faint, .1f, 1, hot: 0);
             Text(val, Role.Label, 14, rx + 124, y, rw - 124, ink, .12f, 1, right: true, hot: 0);
         }
-        var focusStr = FocusLeft > 0 ? $"{FocusLeft / 60:00}:{FocusLeft % 60:00}" : "Idle";
+        var focusStr = FocusLeft > 0 ? $"{FocusLeft / 60:00}:{FocusLeft % 60:00}{(FocusPaused ? " ⏸" : "")}" : FocusTodayMin > 0 ? $"{FocusTodayMin}m ({FocusStreak}d)" : "Idle";
         Row(62, "Neural state", Mode, Deep ? Tone.Crimson : Tone.Ice);
-        Row(88, "Focus timer", focusStr, FocusLeft > 0 ? Tone.Crimson : Tone.Faint);
+        Row(88, "Focus timer", focusStr, FocusLeft > 0 ? (FocusPaused ? Tone.Amber : Tone.Crimson) : FocusTodayMin > 0 ? Tone.Good : Tone.Faint);
         Row(114, "Autonomy", Autonomy, Online ? Ink : Tone.Faint);
         Row(140, "Local model", Model, Model == "Running" ? Tone.Good : Tone.Mist);
         Row(166, "Ledger chain", Online ? (HistoryIntact ? "Verified" : "Broken") : "–", !Online ? Tone.Faint : HistoryIntact ? Tone.Good : Tone.Crimson);
@@ -317,12 +317,58 @@ public sealed class UsagePanel(Engine e, Words w) : Panel(e, w)
     }
 }
 
+/// <summary>Pinned and recent quick notes stored in SQLite FTS5.</summary>
+public sealed class NotesPanel(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "notes"; public override string Name => "Notes";
+    public (string Title, string Tag, bool Pinned)[] Items = [];
+    public override void Build() { W = 380; H = Math.Clamp(68 + Math.Max(1, Items.Length) * 34, 128, 280); }
+    protected override void Paint()
+    {
+        Head("QUICK NOTES", Items.Length > 0 ? $"{Items.Length} saved" : null);
+        if (Items.Length == 0) { Text("No notes yet. Say “note: …” to save one.", Role.Body, 14, 22, 62, W - 44, Tone.Mist, .1f, 2); return; }
+        float y = 58;
+        foreach (var (title, tag, pinned) in Items.Take(6))
+        {
+            var label = (pinned ? "★ " : "• ") + title;
+            if (label.Length > 34) label = label[..32] + "…";
+            Text(label, Role.Body, 13.5f, 22, y, W - 110, pinned ? Tone.Ice : Tone.Mist, .08f, 1, hot: 0);
+            Text(tag, Role.Label, 11.5f, W - 92, y + 2, 70, pinned ? Ink : Tone.Faint, .1f, 1, right: true, hot: 0);
+            y += 32;
+        }
+    }
+}
+
+/// <summary>Daily habits with live completion status and streak counters.</summary>
+public sealed class HabitsPanel(Engine e, Words w) : Panel(e, w)
+{
+    public override string Id => "habits"; public override string Name => "Habits";
+    public (string Name, int Streak, bool Done)[] Items = [];
+    public override void Build() { W = 380; H = Math.Clamp(68 + Math.Max(1, Items.Length) * 34, 128, 280); }
+    protected override void Paint()
+    {
+        int done = Items.Count(i => i.Done);
+        Head("HABITS", Items.Length > 0 ? $"{done}/{Items.Length} today" : null);
+        if (Items.Length == 0) { Text("No habits yet. Say “add habit meditate” to start.", Role.Body, 14, 22, 62, W - 44, Tone.Mist, .1f, 2); return; }
+        float y = 58;
+        foreach (var (name, streak, ok) in Items.Take(6))
+        {
+            var label = (ok ? "✓ " : "○ ") + name;
+            if (label.Length > 28) label = label[..26] + "…";
+            Text(label, Role.Body, 13.5f, 22, y, W - 112, ok ? Tone.Good : Tone.Ice, .08f, 1, hot: 0);
+            Text($"{streak}d", Role.Label, 12.5f, W - 90, y + 2, 68, ok ? Tone.Good : Ink, .1f, 1, right: true, hot: 0);
+            y += 32;
+        }
+    }
+}
+
 public sealed partial class App
 {
     readonly Readings _read = new(); Cockpit _pit = null!; bool _hud; (string, string)[] _links = []; double _hudSince;
     (string Who, string Text)[] _chats = []; (string Entity, string Key, string Value)[] _memFacts = []; (string Provider, long Requests, long Tokens)[] _usageRows = [];
-    string _focusLabel = "Focus";
-    static readonly string[] LeftSide = ["vitals", "cores", "voice", "usage"], RightSide = ["today", "neura", "chats", "memory", "drives", "links"];
+    (string Title, string Tag, bool Pinned)[] _noteItems = []; (string Name, int Streak, bool Done)[] _habitItems = [];
+    string _focusLabel = "Focus"; bool _focusPaused; int _focusTodayMin, _focusStreak;
+    static readonly string[] LeftSide = ["vitals", "cores", "voice", "usage", "notes", "habits"], RightSide = ["today", "neura", "chats", "memory", "drives", "links"];
     (bool Halted, bool Intact, string Autonomy, string Model, int MemMb, int Pending) _coreInfo = (false, true, "–", "–", 0, 0);
     static bool Fixed(string id) => id == "dock" || LeftSide.Contains(id) || RightSide.Contains(id);
     string Key(string id) => _hud && Fixed(id) ? "hud:" + id : id;
@@ -330,7 +376,7 @@ public sealed partial class App
     void Hud(bool on)
     {
         if (_hud == on) return; _hud = on; _hudSince = _now; _eye.Hud = on; _pit.In.To = on ? 1 : 0; if (_still) _pit.In.Jump(on ? 1 : 0);
-        if (on) { foreach (var p in _panels) if (p is not Approval) p.Dismiss(); _s.Play("activate", .8f); Open(new Dock(_e, _t, Lit)); foreach (var id in new[] { "vitals", "drives", "cores", "voice", "neura", "usage", "chats", "memory", "links" }) Widget(id); if (_live && !_online) _askBy = _now + 25; else Demo("today"); }
+        if (on) { foreach (var p in _panels) if (p is not Approval) p.Dismiss(); _s.Play("activate", .8f); Open(new Dock(_e, _t, Lit)); foreach (var id in new[] { "vitals", "drives", "cores", "voice", "neura", "usage", "notes", "habits", "chats", "memory", "links" }) Widget(id); if (_live && !_online) _askBy = _now + 25; else Demo("today"); }
         else { foreach (var p in _panels) if (p.Leaving < 0) p.Dismiss(); _s.Play("dismiss"); }
         Rects(); Home();
     }
@@ -348,9 +394,11 @@ public sealed partial class App
             "chats" => new ChatPanel(_e, _t) { Items = _chats },
             "memory" => new MemoryPanel(_e, _t) { Facts = _memFacts },
             "usage" => new UsagePanel(_e, _t) { Rows = _usageRows },
+            "notes" => new NotesPanel(_e, _t) { Items = _noteItems },
+            "habits" => new HabitsPanel(_e, _t) { Items = _habitItems },
             _ => null
         };
-        if (p == null) return false; Open(p); if (id is "links" or "neura" or "chats" or "memory" or "usage") _ = Links(); return true;
+        if (p == null) return false; Open(p); if (id is "links" or "neura" or "chats" or "memory" or "usage" or "notes" or "habits") _ = Links(); return true;
     }
     async Task Links()
     {
@@ -369,13 +417,23 @@ public sealed partial class App
             var facts = mr.ValueKind == System.Text.Json.JsonValueKind.Array ? mr.EnumerateArray().Take(24).Select(x => (x.Str("entity") ?? "", x.Str("key") ?? "", x.Str("value") ?? "")).ToArray() : _memFacts;
             var ur = await _core.Call("usage");
             var usage = ur.ValueKind == System.Text.Json.JsonValueKind.Array ? ur.EnumerateArray().Select(x => (x.Str("provider") ?? "", (long)(x.Num("requests") ?? 0), (long)((x.Num("unitsIn") ?? 0) + (x.Num("unitsOut") ?? 0)))).ToArray() : _usageRows;
+            var nr = await _core.Call("notes", new { limit = 6 });
+            var noteItems = nr.ValueKind == System.Text.Json.JsonValueKind.Array ? nr.EnumerateArray().Select(x => (x.Str("title") ?? "", x.Str("tag") ?? "general", x.Bool("pinned") == true)).ToArray() : _noteItems;
+            var hr = await _core.Call("habits");
+            var habitItems = hr.ValueKind == System.Text.Json.JsonValueKind.Array ? hr.EnumerateArray().Select(x => (x.Str("name") ?? "", (int)(x.Num("currentStreak") ?? 0), x.Bool("completedToday") == true)).ToArray() : _habitItems;
+            var fs = await _core.Call("focus.stats");
+            var ftm = (int)(fs.Num("todayMinutes") ?? _focusTodayMin);
+            var fsk = (int)(fs.Num("streakDays") ?? _focusStreak);
             Draw(() =>
             {
                 _coreInfo = (halted, intact, auto, model, mem, pend); _links = l; _chats = chats; _memFacts = facts; _usageRows = usage;
+                _noteItems = noteItems; _habitItems = habitItems; _focusTodayMin = ftm; _focusStreak = fsk;
                 if (Of("links") is LinksPanel { Leaving: < 0 } p && p.Items.Length != l.Length) { p.Items = l; p.Build(); Touch(p); Flow(); } else if (Of("links") is LinksPanel q) q.Items = l;
                 if (Of("chats") is ChatPanel cp) { cp.Items = chats; cp.Build(); Touch(cp); }
                 if (Of("memory") is MemoryPanel mp) { mp.Facts = facts; }
                 if (Of("usage") is UsagePanel up) { up.Rows = usage; up.Build(); Touch(up); }
+                if (Of("notes") is NotesPanel np2) { np2.Items = noteItems; np2.Build(); Touch(np2); }
+                if (Of("habits") is HabitsPanel hp) { hp.Items = habitItems; hp.Build(); Touch(hp); }
             });
         }
         catch (Exception e) { Log.Error("links", e); }
@@ -420,7 +478,7 @@ public sealed partial class App
         if (_hud) foreach (var p in _panels) if (p.Id != "dock" && Fixed(p.Id)) { p.Yaw = Math.Clamp((p.X.V + p.W / 2 - _w / 2f) / _w * .80f, -.32f, .32f); p.Pitch = (p.Y.V + p.H / 2 - Bottom * .47f) / Bottom * .42f; }
         if (Of("voice") is VoicePanel v) { v.Open_ = _mic; v.Active = _eye.State is State.Listening or State.Speaking; v.State_ = _eye.State switch { State.Listening => "Listening", State.Thinking => "Thinking", State.Speaking => "Speaking", _ => _online ? "Ready" : "Core not running" }; v.Note = _preview && v.Active ? "Preview, not real sound" : _wakeOn ? "Say “NEURA”, or press Ctrl+Alt+V" : "Ctrl+Alt+V to talk, " + (_typeKey == "Type" ? "or press Type" : _typeKey + " to type"); }
         var turning = _eye.Hud && !_still; if (Of("cores") is CoresPanel c) c.Turning = turning; if (Of("vitals") is VitalsPanel g) g.Turning = turning; if (Of("drives") is DrivesPanel d) d.Turning = turning;
-        if (Of("neura") is NeuraCorePanel np) { np.Turning = turning; np.Online = _online; np.Deep = _eye.Deep; np.Halted = _coreInfo.Halted; np.HistoryIntact = _coreInfo.Intact; np.Autonomy = _coreInfo.Autonomy; np.Model = _coreInfo.Model; np.MemoryMb = _coreInfo.MemMb; np.Pending = _coreInfo.Pending; np.FocusLeft = _eye.FocusLeft; np.FocusLabel = _focusLabel; np.Mode = _eye.Deep ? "Neural Core" : _eye.State.ToString(); }
+        if (Of("neura") is NeuraCorePanel np) { np.Turning = turning; np.Online = _online; np.Deep = _eye.Deep; np.Halted = _coreInfo.Halted; np.HistoryIntact = _coreInfo.Intact; np.Autonomy = _coreInfo.Autonomy; np.Model = _coreInfo.Model; np.MemoryMb = _coreInfo.MemMb; np.Pending = _coreInfo.Pending; np.FocusLeft = _eye.FocusLeft; np.FocusLabel = _focusLabel; np.FocusPaused = _focusPaused; np.FocusTodayMin = _focusTodayMin; np.FocusStreak = _focusStreak; np.Mode = _eye.Deep ? "Neural Core" : _eye.State.ToString(); }
         if (Of("memory") is MemoryPanel mp) mp.Turning = turning;
     }
 }

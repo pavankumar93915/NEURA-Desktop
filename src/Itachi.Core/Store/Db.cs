@@ -150,5 +150,17 @@ static class Schema
         CREATE TABLE reminders(id TEXT PRIMARY KEY, at INTEGER NOT NULL, text TEXT NOT NULL, kind TEXT NOT NULL, lang TEXT NOT NULL, state TEXT NOT NULL, created INTEGER NOT NULL);
         CREATE INDEX ix_reminders_state ON reminders(state, at);
         """,
+        """
+        CREATE TABLE notes(id TEXT PRIMARY KEY, title TEXT NOT NULL, body TEXT NOT NULL, tag TEXT NOT NULL DEFAULT 'general', pinned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL, updated INTEGER NOT NULL);
+        CREATE INDEX ix_notes_pin ON notes(pinned DESC, updated DESC);
+        CREATE VIRTUAL TABLE notes_fts USING fts5(id UNINDEXED, title, body, tag, tokenize='unicode61 remove_diacritics 2');
+
+        CREATE TABLE habits(id TEXT PRIMARY KEY, name TEXT NOT NULL, norm TEXT NOT NULL UNIQUE, target_per_day INTEGER NOT NULL DEFAULT 1, active INTEGER NOT NULL DEFAULT 1, created INTEGER NOT NULL);
+        CREATE TABLE habit_logs(habit TEXT NOT NULL REFERENCES habits(id) ON DELETE CASCADE, day TEXT NOT NULL, count INTEGER NOT NULL DEFAULT 1, at INTEGER NOT NULL, PRIMARY KEY(habit, day));
+        CREATE INDEX ix_habit_logs_day ON habit_logs(day);
+
+        CREATE TABLE focus_sessions(id TEXT PRIMARY KEY, label TEXT NOT NULL, planned_min INTEGER NOT NULL, actual_min INTEGER NOT NULL, completed INTEGER NOT NULL, started INTEGER NOT NULL, ended INTEGER NOT NULL);
+        CREATE INDEX ix_focus_started ON focus_sessions(started DESC);
+        """,
     ];
 }

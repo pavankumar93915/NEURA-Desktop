@@ -266,12 +266,12 @@ public sealed partial class Assistant(Kernel k)
             case "remember" or "correct": return Remember(i["fact"]!, i.Name == "correct", g);
             case "recall": return Recall(i["topic"] ?? "", g);
             case "status": return Health(g);
-            case "help": return new(L(g, "Ask what to do today, plan a video, add or finish tasks, check sponsors, open apps, point at or press buttons, look things up, or give me something hard to think through.", "Aaj ka plan, naya video, tasks, sponsors, apps kholna, buttons dhundhna, jaankari, ya koi mushkil kaam. Bas boliye.", "आज का प्लान, नया वीडियो, काम, स्पॉन्सर, ऐप खोलना, जानकारी, या कोई मुश्किल काम। बस कहिए।"), new("notice", [new Agenda([new("“What should I do today?”", "Plan", null), new("“New video: local AI editor, Friday”", "Create", null), new("“Open Blender”", "Control", "“Where is the export button?”"), new("“Who was Ada Lovelace?”", "Know", null), new("“Compare three GPUs for local AI and plan a video”", "Think", null)])], null, 20));
+            case "help": return new(L(g, "Ask what to do today, manage notes and habits, start Deep Focus, convert units or currencies, switch themes, check battery/RAM/disk, clean your clipboard, plan videos, open apps, or give me something hard to think through.", "Aaj ka plan, notes, habits, Deep Focus timer, unit/currency convert, themes, system status, clipboard AI, apps kholna, ya koi mushkil kaam. Bas boliye.", "आज का प्लान, नोट्स, आदतें, डीप फोकस टाइमर, यूनिट/करेंसी कन्वर्ट, थीम, सिस्टम स्टेटस, ऐप खोलना, या कोई मुश्किल काम। बस कहिए।"), new("notice", [new Agenda([new("“Note: review Q1 roadmap” / “Show my notes”", "Notes", "Pin, search & delete"), new("“Add habit read 20 pages” / “My streaks”", "Habits", "Daily streak tracker"), new("“25 min focus” / “Pause focus” / “Focus stats”", "Focus", "Pomodoro + history"), new("“100 USD to INR” / “5 km to mi” / “Time in Tokyo”", "Convert", "Offline + live FX"), new("“Switch theme to emerald” / “Battery” / “Morning mode”", "System", "6 obsidian themes")])], null, 22));
             case "panels":
             {
                 // With none of my own windows open, "close this window" can only mean the one you are using.
                 if (i["last"] != null && k.Panels == 0) return await Window(new("window", g, new() { ["op"] = "close", ["app"] = "this" }), text, g, c);
-                var kind = i["kind"]?.ToLowerInvariant() switch { null => "", "task" => "steps", "chat" or "chats" => "chats", "telemetry" => "neura", var x when x.Contains("control") => "review", var x => x };
+                var kind = i["kind"]?.ToLowerInvariant() switch { null => "", "task" => "steps", "chat" or "chats" => "chats", "note" or "notes" => "notes", "habit" or "habits" => "habits", "telemetry" => "neura", var x when x.Contains("control") => "review", var x => x };
                 k.Pipe.Broadcast("panels", new { op = i["all"] != null ? "clear.all" : i["last"] != null ? "close.last" : i["shut"] != null ? "shut." + kind : "open." + kind }); return new("");
             }
             case "focus.start":
@@ -281,16 +281,180 @@ public sealed partial class Assistant(Kernel k)
                 k.Settings.Set("quiet.mode", "meeting", Origin.Owner); k.Settings.Set("quiet.until", k.Clock.Now.AddMinutes(mins).ToString("o"), Origin.Owner);
                 return Say($"Deep Focus started for {mins} minutes. Notifications are quiet until it finishes.", $"{mins} minute ka focus session shuru. Notifications quiet hain.", $"{mins} मिनट का फोकस सत्र शुरू हो गया।", Note($"Focus timer: {mins} min", "normal", 8));
             }
+            case "focus.pause":
+            {
+                if (!k.Focus.Pause()) return Say("No active focus timer to pause.", "Koi active focus timer nahi hai.", "कोई सक्रिय फोकस टाइमर नहीं है।");
+                return Say("Focus timer paused. Say “resume focus” when ready.", "Focus timer pause ho gaya.", "फोकस टाइमर रुक गया।");
+            }
+            case "focus.resume":
+            {
+                if (!k.Focus.Resume()) return Say("No paused focus timer to resume.", "Koi paused focus timer nahi hai.", "कोई रुका हुआ फोकस टाइमर नहीं है।");
+                k.Pipe.Broadcast("shockwave", new { kind = "focus" });
+                return Say("Focus timer resumed.", "Focus timer phir se shuru.", "फोकस टाइमर फिर शुरू हो गया।");
+            }
+            case "focus.stats":
+            {
+                var st = k.Focus.Stats();
+                var summary = $"Focus today: {st.TodayMinutes} min ({st.CompletedToday} completed). Last 7 days: {st.WeekMinutes} min. Streak: {st.StreakDays} {(st.StreakDays == 1 ? "day" : "days")}.";
+                return new(summary, new("notice", [new Headline("Focus Stats", $"{st.TodayMinutes} min today · {st.StreakDays}-day streak"), new Facts([new("Today", $"{st.TodayMinutes} min ({st.CompletedToday} done)"), new("Last 7 days", $"{st.WeekMinutes} min"), new("Total sessions", st.CompletedTotal.ToString()), new("Focus streak", $"{st.StreakDays} days")])], null, 16), g);
+            }
             case "focus.stop":
             {
                 k.Focus.Stop(); k.Settings.Set("quiet.mode", "none", Origin.Owner); k.Settings.Set("quiet.until", "", Origin.Owner);
                 return Say("Focus timer stopped.", "Focus timer rok diya.", "फोकस टाइमर रोक दिया।");
+            }
+            case "note.add":
+            {
+                var body = (i["text"] ?? "").Trim();
+                if (body.Length == 0) return Say("What should I write down?", "Kya likhna hai?", "क्या लिखना है?");
+                var n = k.Notes.Add(body);
+                _undo.Push(($"Add note “{n.Title}”", () => Task.FromResult(new Outcome(k.Notes.Delete(n.Id) != null, "Note removed."))));
+                k.Pipe.Broadcast("notes.changed");
+                return Say($"Saved note: {n.Title}.", $"Note save ho gaya: {n.Title}.", $"नोट सेव हो गया: {n.Title}।", Note(n.Body, "good", 8));
+            }
+            case "note.list":
+            {
+                var pinnedOnly = i["pinned"] != null;
+                var list = k.Notes.List(10, pinnedOnly);
+                if (list.Count == 0) return Say(pinnedOnly ? "No pinned notes yet." : "No notes yet. Say “note: …” to save one.", "Abhi koi note nahi hai.", "अभी कोई नोट नहीं है।");
+                return new($"{list.Count} {(pinnedOnly ? "pinned " : "")}{(list.Count == 1 ? "note" : "notes")}: {Phrase.List(list.Take(4).Select(n => n.Title))}.",
+                    new("notice", [new Agenda([.. list.Take(5).Select((n, idx) => new AgendaItem($"{idx + 1}. {(n.Pinned ? "★ " : "")}{n.Title}", n.Tag, n.Body == n.Title ? null : n.Body))], pinnedOnly ? "Pinned notes" : "Quick notes")], null, 18), g);
+            }
+            case "note.search":
+            {
+                var q = i["q"] ?? "";
+                var hits = k.Notes.Search(q, 8);
+                if (hits.Count == 0) return Say($"No notes matching “{q}”.", $"“{q}” se milta koi note nahi mila.", $"“{q}” से मिलता कोई नोट नहीं मिला।");
+                return new($"Found {hits.Count} {(hits.Count == 1 ? "note" : "notes")}: {Phrase.List(hits.Take(3).Select(n => n.Title))}.",
+                    new("notice", [new Agenda([.. hits.Take(5).Select(n => new AgendaItem((n.Pinned ? "★ " : "") + n.Title, n.Tag, n.Body == n.Title ? null : n.Body))], $"Notes: “{q}”")], null, 18), g);
+            }
+            case "note.pin":
+            {
+                var n = k.Notes.Find(i["q"] ?? "");
+                if (n == null) return Say($"I couldn't find a note matching “{i["q"]}”.", "Aisa koi note nahi mila.", "ऐसा कोई नोट नहीं मिला।");
+                var pin = i["op"]?.Equals("pin", StringComparison.OrdinalIgnoreCase) == true;
+                k.Notes.SetPin(n.Id, pin);
+                k.Pipe.Broadcast("notes.changed");
+                return Say(pin ? $"Pinned note: {n.Title}." : $"Unpinned note: {n.Title}.", pin ? $"Note pin kar diya: {n.Title}." : $"Note unpin kar diya: {n.Title}.", pin ? $"नोट पिन कर दिया: {n.Title}।" : $"नोट अनपिन कर दिया: {n.Title}।");
+            }
+            case "note.delete":
+            {
+                var n = k.Notes.Find(i["q"] ?? "");
+                if (n == null) return Say($"I couldn't find a note matching “{i["q"]}”.", "Aisa koi note nahi mila.", "ऐसा कोई नोट नहीं मिला।");
+                var gone = k.Notes.Delete(n.Id);
+                if (gone != null) _undo.Push(($"Delete note “{gone.Title}”", () => { k.Notes.Add(gone.Body, gone.Tag, gone.Pinned); k.Pipe.Broadcast("notes.changed"); return Task.FromResult(new Outcome(true, "Note restored.")); }));
+                k.Pipe.Broadcast("notes.changed");
+                return Say($"Deleted note: {n.Title}. Say “undo” to restore it.", $"Note hata diya: {n.Title}.", $"नोट हटा दिया: {n.Title}।");
+            }
+            case "habit.add":
+            {
+                var name = (i["name"] ?? "").Trim();
+                if (name.Length < 2) return Say("Which habit should I track?", "Kaunsi habit track karni hai?", "कौन सी आदत ट्रैक करनी है?");
+                var h = k.Habits.Add(char.ToUpperInvariant(name[0]) + name[1..]);
+                k.Pipe.Broadcast("habits.changed");
+                return Say($"Now tracking habit: {h.Name}.", $"Habit add ho gayi: {h.Name}.", $"आदत जोड़ दी: {h.Name}।", Note($"Tracking habit: {h.Name}", "good", 8));
+            }
+            case "habit.done":
+            {
+                var name = (i["name"] ?? "").Trim();
+                var h = k.Habits.Log(name);
+                if (h == null) return Say($"No habit matching “{name}”. Say “add habit {name}” first.", $"“{name}” habit nahi mili.", $"“{name}” आदत नहीं मिली।");
+                _undo.Push(($"Log habit “{h.Name}”", () => { var ok = k.Habits.UndoToday(h.Id); k.Pipe.Broadcast("habits.changed"); return Task.FromResult(new Outcome(ok, "Habit log undone.")); }));
+                k.Pipe.Broadcast("habits.changed"); k.Pipe.Broadcast("shockwave", new { kind = "done" }); k.Sound("done");
+                return Say($"Logged {h.Name}. Streak: {h.CurrentStreak} {(h.CurrentStreak == 1 ? "day" : "days")} (best {h.LongestStreak}).", $"{h.Name} done! Streak: {h.CurrentStreak} din.", $"{h.Name} पूरा हुआ! स्ट्रीक: {h.CurrentStreak} दिन।", Note($"{h.Name} ✓ — {h.CurrentStreak}-day streak", "good", 10));
+            }
+            case "habit.remove":
+            {
+                var name = (i["name"] ?? "").Trim();
+                var ok = k.Habits.Remove(name);
+                k.Pipe.Broadcast("habits.changed");
+                return ok ? Say($"Stopped tracking {name}.", $"{name} habit hata di.", $"{name} आदत हटा दी।") : Say($"No habit matching “{name}”.", $"“{name}” habit nahi mili.", $"“{name}” आदत नहीं मिली।");
+            }
+            case "habit.list":
+            {
+                var all = k.Habits.All();
+                if (all.Count == 0) return Say("No habits tracked yet. Say “add habit meditate” to start.", "Abhi koi habit tracked nahi hai.", "अभी कोई आदत ट्रैक नहीं है।");
+                var doneCount = all.Count(h => h.CompletedToday);
+                return new($"{doneCount} of {all.Count} habits done today. {Phrase.List(all.Take(4).Select(h => $"{h.Name} ({h.CurrentStreak}d)"))}.",
+                    new("notice", [new Agenda([.. all.Take(6).Select(h => new AgendaItem($"{(h.CompletedToday ? "✓ " : "○ ")}{h.Name}", $"{h.CurrentStreak}d streak", $"Best: {h.LongestStreak} days", h.CompletedToday ? "good" : "normal"))], $"Habits ({doneCount}/{all.Count} today)")], null, 18), g);
+            }
+            case "theme.set":
+            {
+                var rawTheme = (i["theme"] ?? "crimson").ToLowerInvariant();
+                var theme = rawTheme switch { "red" => "crimson", "purple" => "violet", "green" => "emerald", "blue" => "cobalt", "white" => "ghost", _ => rawTheme };
+                k.Settings.Set("theme", theme, Origin.Owner);
+                k.Pipe.Broadcast("theme", new { name = theme });
+                k.Pipe.Broadcast("shockwave", new { kind = "focus" });
+                k.Events.Publish("settings.changed", new { key = "theme", value = theme }, Origin.Owner, "assistant");
+                var label = char.ToUpperInvariant(theme[0]) + theme[1..];
+                return Say($"Theme switched to {label}.", $"Theme {label} set kar di.", $"थीम {label} पर बदल दी।", Note($"Theme: {label}", "good", 6));
+            }
+            case "sys.quick":
+            {
+                var stat = (i["stat"] ?? "battery").ToLowerInvariant();
+                var msg = stat switch
+                {
+                    var s when s.StartsWith("batt") => SystemQuick.Battery(),
+                    var s when s.StartsWith("ram") || s.StartsWith("mem") => SystemQuick.Ram(),
+                    var s when s.StartsWith("disk") || s.StartsWith("stor") => SystemQuick.Disk(),
+                    var s when s.StartsWith("up") => SystemQuick.Uptime(),
+                    _ => SystemQuick.LocalIp(),
+                };
+                return new(msg, Note(msg, "normal", 10), g);
+            }
+            case "unit.convert":
+            {
+                var sum = i["summary"] ?? ""; var val = i["value"] ?? ""; var detail = i["detail"] ?? "";
+                return new(sum, new("notice", [new Headline(val, detail)], null, 14), g);
+            }
+            case "currency.convert":
+            {
+                if (!double.TryParse(i["amount"], System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out var amt))
+                    return Say("I couldn't read that amount.", "Amount samajh nahi aaya.", "राशि समझ नहीं आई।");
+                return await CurrencyRates.Convert(new(amt, i["from"] ?? "USD", i["to"] ?? "INR"), g, c);
+            }
+            case "world.time":
+            {
+                var ask = Converter.WorldTime(i["raw"] ?? text, now);
+                if (ask == null) return Say("I don't recognize that timezone yet.", "Yeh timezone mujhe nahi pata.", "यह टाइमज़ोन मुझे नहीं पता।");
+                if (ask.SourceAt is { } src)
+                {
+                    var dst = TimeZoneInfo.ConvertTime(src, ask.Zone);
+                    var msg = $"{src:h:mm tt} {ask.SourceLabel} is {dst:h:mm tt} {ask.Label}.";
+                    return new(msg, new("notice", [new Headline($"{dst:h:mm tt} {ask.Label}", $"{src:h:mm tt} {ask.SourceLabel} ({dst:ddd d MMM})")], null, 14), g);
+                }
+                else
+                {
+                    var dst = TimeZoneInfo.ConvertTime(now, ask.Zone);
+                    var msg = $"It's {dst:h:mm tt} in {ask.Label} ({dst:dddd, d MMM}).";
+                    return new(msg, new("notice", [new Headline($"{dst:h:mm tt}", $"{ask.Label} · {dst:ddd d MMM}")], null, 14), g);
+                }
             }
             case "report.daily":
             {
                 var (md, html, sum) = DailyReport.Generate(k);
                 k.Pipe.Broadcast("shockwave", new { kind = "done" }); k.Sound("done");
                 return new(sum, new("notice", [new Headline("Daily Report Saved", sum), new Notice(html, "quiet")], null, 18), g);
+            }
+            case "clipboard.clean":
+            {
+                var clip = ClipboardText.Read().Trim();
+                if (clip.Length == 0) return Say("Your clipboard is empty.", "Clipboard khaali hai.", "क्लिपबोर्ड खाली है।");
+                var (clean, removed, isUrl) = Converter.CleanUrl(clip);
+                if (!isUrl) return Say("Your clipboard doesn't contain a URL.", "Clipboard mein koi URL nahi hai.", "क्लिपबोर्ड में कोई लिंक नहीं है।");
+                if (removed == 0) return Say("That URL is already clean.", "Yeh link pehle se clean hai.", "यह लिंक पहले से साफ़ है।", Note(clean, "good", 10));
+                var wrote = ClipboardText.Write(clean);
+                return Say($"Removed {removed} tracking {(removed == 1 ? "parameter" : "parameters")}{(wrote ? " and updated your clipboard." : ".")}", $"{removed} tracking param hata diye.", $"{removed} ट्रैकिंग पैरामीटर हटा दिए।", Note(clean, "good", 14));
+            }
+            case "clipboard.save":
+            {
+                var clip = ClipboardText.Read().Trim();
+                if (clip.Length == 0) return Say("Your clipboard is empty.", "Clipboard khaali hai.", "क्लिपबोर्ड खाली है।");
+                if (Converter.LooksSecret(clip)) return Say("That looks like a secret or key, so I won't save it to notes.", "Yeh secret ya key lag raha hai, isliye save nahi karunga.", "यह सीक्रेट लगता है, इसलिए सेव नहीं करूँगा।");
+                if (clip.Length > 4000) clip = clip[..4000];
+                var n = k.Notes.Add(clip, "clipboard");
+                k.Pipe.Broadcast("notes.changed");
+                return Say($"Saved clipboard to notes: {n.Title}.", $"Clipboard note mein save ho gaya: {n.Title}.", $"क्लिपबोर्ड नोट में सेव हो गया: {n.Title}।", Note(n.Title, "good", 8));
             }
             case "clipboard":
             {
@@ -314,13 +478,29 @@ public sealed partial class Assistant(Kernel k)
             }
             case "routine":
             {
-                var mode = (i["mode"] ?? "focus").ToLowerInvariant();
-                var mins = mode == "study" ? 45 : 25;
-                k.Focus.Start(mins, char.ToUpperInvariant(mode[0]) + mode[1..] + " Mode");
+                var mode = (i["mode"] ?? "focus").ToLowerInvariant().Replace(" ", "-");
+                if (mode is "morning")
+                {
+                    k.Settings.Set("quiet.mode", "none", Origin.Owner);
+                    k.Pipe.Broadcast("shockwave", new { kind = "done" });
+                    return await WeatherBrief.Fetch(k, k.Settings.Get("city"), g, c);
+                }
+                if (mode is "evening" or "wind-down" or "winddown")
+                {
+                    k.Focus.Stop();
+                    var (_, html, sum) = DailyReport.Generate(k);
+                    k.Settings.Set("quiet.mode", "quiet", Origin.Owner);
+                    k.Settings.Set("quiet.until", k.Clock.Now.AddHours(10).ToString("o"), Origin.Owner);
+                    k.Pipe.Broadcast("shockwave", new { kind = "done" });
+                    return Say($"Evening wind-down active. {sum}", $"Shaam ka wind-down chalu. {sum}", $"शाम का विंड-डाउन चालू। {sum}", new("notice", [new Headline("Evening Wind-Down", sum), new Notice(html, "quiet")], null, 18));
+                }
+                var mins = mode switch { "study" => 45, "deep" => 50, "meeting" => 30, _ => 25 };
+                var title = char.ToUpperInvariant(mode[0]) + mode[1..] + " Mode";
+                k.Focus.Start(mins, title);
                 k.Settings.Set("quiet.mode", "meeting", Origin.Owner); k.Settings.Set("quiet.until", k.Clock.Now.AddMinutes(mins).ToString("o"), Origin.Owner);
                 if (mode == "coding") _ = k.Hands.Open("code", c);
                 k.Pipe.Broadcast("shockwave", new { kind = "focus" });
-                return Say($"{char.ToUpperInvariant(mode[0]) + mode[1..]} mode activated for {mins} minutes.", $"{mode} mode {mins} minute ke liye shuru.", $"{mode} मोड {mins} मिनट के लिए शुरू।");
+                return Say($"{title} activated for {mins} minutes.", $"{mode} mode {mins} minute ke liye shuru.", $"{mode} मोड {mins} मिनट के लिए शुरू।");
             }
             case "weather.brief": return await WeatherBrief.Fetch(k, i["city"], g, c);
             case "hide": k.Pipe.Broadcast("clear"); return new("");

@@ -211,8 +211,14 @@ public sealed partial class App
             case "focus":
             {
                 _eye.FocusLeft = (int)(d.Num("left") ?? 0); _eye.FocusTotal = (int)(d.Num("total") ?? 0);
-                _focusLabel = d.Str("label") ?? "Focus"; break;
+                _focusLabel = d.Str("label") ?? "Focus";
+                _focusPaused = d.Bool("paused") == true;
+                if (d.Num("todayMinutes") is { } tm) _focusTodayMin = (int)tm;
+                if (d.Num("streak") is { } sk) _focusStreak = (int)sk;
+                break;
             }
+            case "notes.changed":
+            case "habits.changed": _ = Links(); break;
             case "shockwave":
             {
                 var col = d.Str("kind") switch { "done" => Tone.Good, "ask" => Tone.Amber, "focus" => Tone.Crimson, _ => Tone.Cyan };
