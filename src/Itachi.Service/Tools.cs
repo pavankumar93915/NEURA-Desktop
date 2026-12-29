@@ -17,14 +17,14 @@ public static class Tools
     public static string Doing(string tool) => tool switch
     {
         "web_read" => "Reading a page", "news_search" => "Checking the news", "look_up" => "Looking it up", "github_search" => "Searching GitHub", "app_open" => "Opening an app", "page_open" => "Opening a page", "press" => "Pressing it", "type_text" => "Typing", "screen_look" => "Looking at the screen", "scroll" => "Scrolling", "plan_read" => "Checking your plan", "task_add" or "task_set" => "Updating your tasks",
-        "memory_search" => "Remembering", "memory_save" => "Saving that", "note_add" => "Saving a note", "note_search" => "Searching notes", "note_delete" => "Removing a note", "habit_list" or "habit_log" => "Updating habits", "focus_stats" => "Checking focus stats", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "volume" => "Changing the volume", "window" => "Arranging windows", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
+        "memory_search" => "Remembering", "memory_save" => "Saving that", "note_add" => "Saving a note", "note_search" => "Searching notes", "note_delete" => "Removing a note", "habit_list" or "habit_log" => "Updating habits", "focus_stats" => "Checking focus stats", "redact_text" => "Redacting secrets", "clipboard_search" or "clipboard_transform" => "Working with clipboard", "profile_current" => "Checking active profile", "mail_search" or "mail_read" => "Reading your mail", "mail_draft" => "Writing a draft", "calendar_read" => "Checking your calendar", "chat_search" or "chat_read" => "Looking through earlier conversations", "show" => "Putting it on screen", "videos_latest" => "Checking the channel", "media" => "Using the player", "volume" => "Changing the volume", "window" => "Arranging windows", "file_find" => "Looking for the file", "file_open" => "Opening a file", "remind" => "Setting a reminder", "weather" => "Checking the weather", "video_plan" => "Planning the video", _ => "Working on it",
     };
 
     /// <summary>Tools that do something to a window, so they are judged by what the owner said.</summary>
     public static bool Acts(string tool) => tool is "press" or "type_text" or "window";
 
     /// <summary>What another assistant on this PC may use, once the owner turned that on. No input, no pages, no mail.</summary>
-    static readonly HashSet<string> ForAgents = ["plan_read", "task_add", "task_set", "memory_search", "memory_save", "note_add", "note_search", "habit_list", "habit_log", "focus_stats", "chat_search", "chat_read", "calendar_read"];
+    static readonly HashSet<string> ForAgents = ["plan_read", "task_add", "task_set", "memory_search", "memory_save", "note_add", "note_search", "habit_list", "habit_log", "focus_stats", "redact_text", "clipboard_search", "clipboard_transform", "profile_current", "chat_search", "chat_read", "calendar_read"];
     public static List<Tool> Agents(Kernel k) => !k.Settings.Flag("mcp") ? throw new InvalidOperationException("Access for other assistants is off. The owner can turn on “mcp” in NEURA's settings.") : [.. For(k, k.Assistant, "another assistant", "en", new Run(), (_, s) => k.Show(s), _ => { }).Where(t => ForAgents.Contains(t.Name))];
 
     public static List<Tool> For(Kernel k, Assistant a, string trigger, string lang, Run run, Action<string, Scene> asked, Action<Scene> show)
@@ -189,6 +189,27 @@ public static class Tools
             {
                 run.Private = true;
                 return Task.FromResult(Json.Write(new { current = k.Focus.Status(), stats = k.Focus.Stats() }));
+            }),
+            new("redact_text", "Mask API keys, tokens, passwords, emails, phones, SSNs, and card numbers before sharing text.", Obj(new { text = S("input text to scan and mask"), pii = new { type = "boolean" } }, "text"), (e, _) =>
+            {
+                var r = Redactor.Redact(Need(e, "text"), e.Bool("pii") != false);
+                return Task.FromResult(Json.Write(new { text = r.Text, count = r.Count, summary = r.Summary() }));
+            }),
+            new("clipboard_search", "List or search saved non-secret clipboard history entries.", Obj(new { query = S("optional search words") }), (e, _) =>
+            {
+                run.Private = true;
+                var q = e.Str("query");
+                var hits = string.IsNullOrWhiteSpace(q) ? k.Clipboard.List(12) : k.Clipboard.Search(q, 12);
+                return Task.FromResult(hits.Count == 0 ? "No matching clipboard entries." : Json.Write(hits));
+            }),
+            new("clipboard_transform", "Transform text locally (prettify_json, minify_json, redact, clean_url, extract_urls, extract_emails, extract_actions, bullets, clean_markdown).", Obj(new { text = S("text to transform"), operation = S("transform name") }, "text", "operation"), (e, _) =>
+            {
+                var (ok, output, label) = ClipboardHistory.Transform(Need(e, "text"), Need(e, "operation"));
+                return Task.FromResult(Json.Write(new { ok, label, output }));
+            }),
+            new("profile_current", "Return the currently active per-app assistant profile and all configured profiles.", Obj(new { }), (_, _) =>
+            {
+                return Task.FromResult(Json.Write(new { active = k.Profiles.Match(), all = k.Profiles.All() }));
             }),
             new("show", "Put a comparison or a list of facts on screen while you speak. Only values you got from tools or the owner.", Obj(new { title = S("heading"), columns = new { type = "array", items = new { type = "string" } }, rows = new { type = "array", items = new { type = "array", items = new { type = "string" } } }, source = S("where the values come from") }, "title", "columns", "rows"), (e, _) =>
             {

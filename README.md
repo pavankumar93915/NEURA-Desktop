@@ -18,7 +18,10 @@ NEURA is a rebranded, black-and-crimson customized build derived from **ITACHI 0
 - **Habits & Daily Streaks:** Track daily habits with live current & longest streaks, Spatial `HabitsPanel`, and daily report integration.
 - **Focus Timer 2.0:** Pomodoro countdown with pause/resume, persistent session history, daily focus minutes & streak tracking, and `NeuraCorePanel` readout.
 - **Smart Converter & URL Cleaner:** Instant offline unit and timezone conversion (`"5 km to miles"`, `"5 pm PST in IST"`), cached live FX currency conversion (`open.er-api.com`), and `clean clipboard` URL tracking-param stripper.
-- **6 Obsidian Themes & Voice Switching:** Switch instantly between `crimson`, `amber`, `violet`, `emerald`, `cobalt`, and `ghost` from Settings or by voice.
+- **Secret & PII Redactor:** Reversible placeholder masking for API keys, tokens, passwords, emails, phones, SSNs, and Luhn-validated cards (`redact <text>` / `redact clipboard` / `redact_text` tool) with auto-redaction before clipboard AI calls.
+- **Smart Clipboard History (FTS5):** Persistent deduplicated clipboard history with secret skipping, pin/unpin, search, and instant local transforms (`prettify json`, `minify json`, `extract urls`, `extract emails`, `extract actions`).
+- **Per-App Profiles & Folder Watches:** Auto-adapt tone and prompt instructions by active window (*Coding Assistant*, *Research & Web*, *Terminal Guardian*, *Writing & Comms*), plus watched folders that notify on new/modified files.
+- **6 Obsidian Themes & Spatial Animations:** Switch instantly between `crimson`, `amber`, `violet`, `emerald`, `cobalt`, and `ghost` from Settings or by voice, with specular panel arrival shimmer, security shockwaves, and live `reduced motion` toggling.
 - **System Quick-Stats & Routines:** Instant voice readouts for `battery`, `ram`, `disk`, `uptime`, and local LAN `ip`; `morning`, `evening`, `coding`, `study`, `deep`, `focus`, and `meeting` routines; enriched Markdown/HTML daily reports.
 
 ## Executables

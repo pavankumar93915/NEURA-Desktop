@@ -31,6 +31,16 @@ public abstract class Panel(Engine e, Words w)
         if (Framed)
         {
             if (glass > 0) E.Quad(Fx.Glass, 0, 0, W, H, Tone.Ice, new(glass, Right ? 1 : 0, _dense.V + .08f * _focus.V, 26), new(W, H, Thin, Mo.Sat(1.4f - (Age - Cue.Lock) / .5f)));
+            if (!Still && Leaving < 0)
+            {
+                var sw = Mo.Shimmer(Age, Cue.Glass - .04f, .85f);
+                if (sw > .01f)
+                {
+                    var u = Mo.Ease((Age - (Cue.Glass - .04f)) / .85f);
+                    var sx = Mo.Mix(12, Math.Max(24, W - 76), u);
+                    Line(sx, 1.5f, Math.Min(W - 12, sx + 64), 1.5f, 2.2f, Vector4.Lerp(Ink, Tone.Ice, .65f).Al(sw * .85f), .6f * sw, z: -12);
+                }
+            }
             Rail(railX, rail);
         }
         Touches.Clear(); var keep = E.Alpha; E.Alpha *= Leaving < 0 ? 1 : 1 - Mo.Ease(Leaving / .16f); Paint(); Close(); E.Alpha = keep; E.World = Matrix4x4.Identity; E.Alpha = 1;

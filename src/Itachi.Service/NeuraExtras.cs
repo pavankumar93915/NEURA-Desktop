@@ -252,6 +252,9 @@ public sealed class Habits(Kernel k)
 
     public HabitSummary? Find(string raw)
     {
+        var byId = k.Db.Query("SELECT id, name, target_per_day FROM habits WHERE active=1 AND id=$id",
+            new { id = raw.Trim() }, r => (Id: r.Str("id"), Name: r.Str("name"), Target: (int)r.Int("target_per_day"))).FirstOrDefault();
+        if (byId.Id != null) return Summarize(byId.Id, byId.Name, byId.Target);
         var n = Norm(raw);
         if (n.Length == 0) return null;
         var rows = k.Db.Query("SELECT id, name, target_per_day, norm FROM habits WHERE active=1 AND (norm=$n OR norm LIKE '%'||$n||'%' OR ($n LIKE '%'||norm||'%' AND length(norm)>2)) ORDER BY norm=$n DESC, length(norm) LIMIT 2",
@@ -489,6 +492,9 @@ public static class DailyReport
         var focus = k.Focus.Stats();
         var habits = k.Habits.All();
         var notes = k.Notes.List(8, pinnedOnly: true);
+        var clips = k.Clipboard.List(6, pinnedOnly: true);
+        var activeProfile = k.Profiles.Match();
+        var watchCount = k.Watches.All().Count(w => w.Enabled);
         var usage = k.Db.Query("SELECT provider, requests, units_in, units_out FROM usage WHERE day=$day ORDER BY provider", new { day }, r => (r.Str("provider"), r.Int("requests"), r.Int("units_in"), r.Int("units_out")));
         var ledger = k.Guardian.History(15);
         var intact = k.Guardian.VerifyLedger() == null;
@@ -497,6 +503,8 @@ public static class DailyReport
         md.AppendLine($"# NEURA Daily Report — {day}");
         md.AppendLine($"\nGenerated: {now:yyyy-MM-dd HH:mm}  ");
         md.AppendLine($"Focus today: **{focus.TodayMinutes} min** ({focus.CompletedToday} sessions, {focus.StreakDays}-day streak)  ");
+        if (activeProfile != null) md.AppendLine($"Active profile: **{activeProfile.Name}** ({activeProfile.Tone})  ");
+        if (watchCount > 0) md.AppendLine($"Folder watches active: **{watchCount}**  ");
         md.AppendLine($"Ledger integrity: **{(intact ? "Verified" : "Broken")}**\n");
         md.AppendLine($"## Completed Today ({done.Count})");
         if (done.Count == 0) md.AppendLine("- None recorded yet.");
@@ -511,6 +519,11 @@ public static class DailyReport
         {
             md.AppendLine($"\n## Pinned Notes ({notes.Count})");
             foreach (var n in notes) md.AppendLine($"- **{n.Title}**: {n.Body.Replace('\n', ' ')}");
+        }
+        if (clips.Count > 0)
+        {
+            md.AppendLine($"\n## Pinned Clipboard ({clips.Count})");
+            foreach (var c in clips) md.AppendLine($"- `{c.ContentType}` {c.Content.Replace('\n', ' ')}");
         }
         md.AppendLine("\n## AI Usage Today");
         if (usage.Count == 0) md.AppendLine("- No AI requests logged today.");

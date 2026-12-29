@@ -45,7 +45,7 @@ public sealed class Host : IDisposable
 
         // What the settings window may read and change. Changes are the owner's; models can't reach these.
         k.On("settings", _ => Task.FromResult<object?>(k.Settings.All()));
-        k.On("settings.set", a => { var n = a.Str("key")!; var val = a.Str("value") ?? ""; k.Settings.Set(n, val, Origin.Owner); if (n == "eye") k.Pipe.Broadcast("eye", new { kind = val }); if (n == "theme") k.Pipe.Broadcast("theme", new { name = val }); if (n.StartsWith("volume") || n == "mute") k.Pipe.Broadcast("volume", Volume()); k.Events.Publish("settings.changed", new { key = n }, Origin.Owner, "settings"); return Done; });
+        k.On("settings.set", a => { var n = a.Str("key")!; var val = a.Str("value") ?? ""; k.Settings.Set(n, val, Origin.Owner); if (n == "eye") k.Pipe.Broadcast("eye", new { kind = val }); if (n == "theme") k.Pipe.Broadcast("theme", new { name = val }); if (n == "motion.reduced") k.Pipe.Broadcast("motion", new { still = k.Settings.Flag("motion.reduced") }); if (n.StartsWith("volume") || n == "mute") k.Pipe.Broadcast("volume", Volume()); k.Events.Publish("settings.changed", new { key = n }, Origin.Owner, "settings"); return Done; });
         k.On("turns", a => { var lim = Math.Clamp((int)(a.Num("limit") ?? 10), 1, 50); var list = k.Db.Query("SELECT who, text, lang, at FROM turns ORDER BY id DESC LIMIT $lim", new { lim }, r => new { who = r.Str("who"), text = r.Str("text"), lang = r.StrN("lang") ?? "en", at = r.Time("at") }); list.Reverse(); return Task.FromResult<object?>(list); });
         k.On("focus", _ => Task.FromResult<object?>(k.Focus.Status()));
         k.On("focus.stats", _ => Task.FromResult<object?>(k.Focus.Stats()));
@@ -57,6 +57,19 @@ public sealed class Host : IDisposable
         k.On("habits.add", a => { var h = k.Habits.Add(a.Str("name") ?? throw new ArgumentException("Habit name is required."), (int)(a.Num("target") ?? 1)); k.Pipe.Broadcast("habits.changed"); return Task.FromResult<object?>(h); });
         k.On("habits.log", a => { var h = k.Habits.Log(a.Str("name") ?? throw new ArgumentException("Habit name or id is required.")); k.Pipe.Broadcast("habits.changed"); return Task.FromResult<object?>(h ?? throw new KeyNotFoundException("No such habit.")); });
         k.On("habits.remove", a => { var ok = k.Habits.Remove(a.Str("name") ?? throw new ArgumentException("Habit name or id is required.")); k.Pipe.Broadcast("habits.changed"); return Task.FromResult<object?>(new { ok }); });
+        k.On("clipboard", a => Task.FromResult<object?>(a.Str("query") is { Length: > 0 } q ? k.Clipboard.Search(q, Math.Clamp((int)(a.Num("limit") ?? 15), 1, 100)) : k.Clipboard.List(Math.Clamp((int)(a.Num("limit") ?? 20), 1, 200), a.Bool("pinned") == true, a.Str("type"))));
+        k.On("clipboard.add", a => { var saved = k.Clipboard.Save(a.Str("text") ?? "", a.Str("source") ?? ""); k.Pipe.Broadcast("clipboard.changed"); return Task.FromResult<object?>(saved); });
+        k.On("clipboard.pin", a => { var ok = k.Clipboard.SetPin(a.Str("id") ?? throw new ArgumentException("Clipboard id is required."), a.Bool("pinned") != false); k.Pipe.Broadcast("clipboard.changed"); return Task.FromResult<object?>(new { ok }); });
+        k.On("clipboard.delete", a => { var ok = k.Clipboard.Delete(a.Str("id") ?? throw new ArgumentException("Clipboard id is required.")); k.Pipe.Broadcast("clipboard.changed"); return Task.FromResult<object?>(new { ok }); });
+        k.On("clipboard.clear", _ => { var removed = k.Clipboard.ClearUnpinned(); k.Pipe.Broadcast("clipboard.changed"); return Task.FromResult<object?>(new { removed }); });
+        k.On("clipboard.transform", a => { var (ok, output, label) = ClipboardHistory.Transform(a.Str("text") ?? "", a.Str("op") ?? "redact"); return Task.FromResult<object?>(new { ok, output, label }); });
+        k.On("redact", a => { var r = Redactor.Redact(a.Str("text") ?? "", a.Bool("pii") != false); return Task.FromResult<object?>(new { text = r.Text, count = r.Count, summary = r.Summary(), findings = r.Findings }); });
+        k.On("profiles", _ => Task.FromResult<object?>(new { active = k.Profiles.Match(), overrideName = k.Settings.Get("profile.override", ""), all = k.Profiles.All() }));
+        k.On("profiles.set", a => { k.Profiles.SetOverride(a.Str("name")); k.Pipe.Broadcast("profiles.changed"); return Task.FromResult<object?>(new { active = k.Profiles.Match() }); });
+        k.On("watches", _ => Task.FromResult<object?>(k.Watches.All()));
+        k.On("watches.add", a => { var w = k.Watches.Add(a.Str("name") ?? throw new ArgumentException("Watch name is required."), a.Str("folder") ?? throw new ArgumentException("Folder is required."), a.Str("pattern") ?? "*", a.Str("action") ?? "notify", a.Str("target") ?? ""); k.Pipe.Broadcast("watches.changed"); return Task.FromResult<object?>(w); });
+        k.On("watches.toggle", a => { var ok = k.Watches.Toggle(a.Str("name") ?? throw new ArgumentException("Watch name or id is required."), a.Bool("enabled") != false); k.Pipe.Broadcast("watches.changed"); return Task.FromResult<object?>(new { ok }); });
+        k.On("watches.remove", a => { var ok = k.Watches.Remove(a.Str("name") ?? throw new ArgumentException("Watch name or id is required.")); k.Pipe.Broadcast("watches.changed"); return Task.FromResult<object?>(new { ok }); });
         k.On("status", _ => Task.FromResult<object?>(Status())); k.On("history", a => Task.FromResult<object?>(k.Guardian.History((int)(a.Num("limit") ?? 60)))); k.On("events", a => Task.FromResult<object?>(k.Events.Recent(a.Str("prefix") ?? "", (int)(a.Num("limit") ?? 50))));
         k.On("grants", _ => Task.FromResult<object?>(k.Guardian.Grants())); k.On("grants.set", a => { k.Guardian.SetGrant(a.Str("capability")!, a.Str("scope") ?? "*", a.Str("mode")!, Origin.Owner, a.Num("hours") is { } h ? TimeSpan.FromHours(h) : null); return Done; });
         k.On("capabilities", _ => Task.FromResult<object?>(Capabilities.All.Values)); k.On("usage", _ => Task.FromResult<object?>(k.Usage.Month()));
@@ -146,7 +159,15 @@ public sealed class Host : IDisposable
         if (heavy != k.Local.Suspended) { k.Local.Suspend(heavy); k.Events.Publish("model.yielded", new { on = heavy != null, why = heavy }); }
         var hide = mode is Quiet.Recording or Quiet.Privacy; if (hide != _hidden) { _hidden = hide; k.Pipe.Broadcast("hide", new { on = hide }); }
         k.Local.Trim(TimeSpan.FromMinutes(Profile.Release(k.Settings)));
-        if (!k.Guardian.Halted && mode is Quiet.None or Quiet.Break) await k.Health.Check();
+        if (!k.Guardian.Halted && mode is Quiet.None or Quiet.Break)
+        {
+            await k.Health.Check();
+            foreach (var hit in k.Watches.Poll())
+            {
+                var names = string.Join(", ", hit.ChangedFiles.Take(3).Select(Path.GetFileName));
+                await k.Offer($"watch.{hit.Watch.Id}", Severity.Info, $"{hit.Watch.Name}: {hit.ChangedFiles.Count} changed ({names}).", null, again: TimeSpan.FromMinutes(1));
+            }
+        }
     }
 
     /// <summary>Once in a while: is anything going wrong, is it time for something, is the owner drifting?</summary>

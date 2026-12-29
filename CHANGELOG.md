@@ -2,6 +2,15 @@
 
 Versions follow [Semantic Versioning](https://semver.org).
 
+## 1.3.0 — Security, Context & Motion Upgrade
+
+- **Full Secret & PII Redactor (`Redactor.cs`):** Deterministic placeholder masking for private keys, API tokens (`AIza…`, `ghp_…`, `sk-…`, AWS, Slack, JWT, Bearer), password assignments, emails, phones, SSNs, and Luhn-validated cards with local `Restore()`. `Converter.LooksSecret` now delegates directly to `Redactor.HasSecret`, and clipboard AI automatically redacts before outbound model calls.
+- **Smart Clipboard History (SQLite FTS5):** New `clipboard_history` + `clipboard_fts` tables (DB migration v5) with SHA-256 deduplication, secret-skip guard, pin/unpin, search, clear unpinned, and instant local transforms (`prettify_json`, `minify_json`, `redact`, `clean_url`, `extract_urls`, `extract_emails`, `extract_actions`, `bullets`, `clean_markdown`).
+- **Per-App Assistant Profiles:** New `app_profiles` table seeded with *Coding Assistant*, *Research & Web*, *Terminal Guardian*, and *Writing & Comms*; auto-matches the foreground app window, supports voice switching (`"switch profile to coding"` / `"auto profile"`), and injects profile focus into `Assistant.Persona`.
+- **Folder Watch Automations:** New `folder_watches` table and `FolderWatcherService` polled inside `Host.Watch()` to notify when files are added or modified in watched directories.
+- **Spatial Animations & Live Reduced-Motion Fix:** Added `Mo.Back`, `Mo.Shimmer`, and `Mo.Pulse` to `Motion.cs`, specular edge shimmer sweep during panel arrival in `Panel.cs` (auto-skipped in reduced motion), `"security"` shockwave tint in `Acts.cs`, and fixed `App.Hello()` / `settings.set` so `motion.reduced` applies live without restarting.
+- **AI/MCP Tools & Daily Report:** Added `redact_text`, `clipboard_search`, `clipboard_transform`, and `profile_current` tools (exposed via `ForAgents`), plus active profile, folder watch count, and pinned clipboard items in `DailyReport`.
+
 ## 1.2.0 — Productivity & Intelligence Suite
 
 - **Quick Notes & Scratchpad:** Persistent SQLite FTS5 `notes` store with pin/unpin, search, delete with undo, save clipboard to notes (with secret detection), Spatial `NotesPanel`, dock shortcut, and AI/MCP tools (`note_add`, `note_search`, `note_delete`).

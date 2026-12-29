@@ -110,7 +110,7 @@ public static partial class Converter
     [GeneratedRegex(@"^(?:convert\s+)?(?<v>-?\d+(?:\.\d+)?)\s*(?<a>°?[a-zA-Z/]+|\$|₹|€|£|¥)\s+(?:to|in|into|kitne|mein|me)\s+(?<b>°?[a-zA-Z/]+|\$|₹|€|£|¥)(?:\s+(?:hai|hota hai|hoti hai|mein|me))?\??[.!]*$", RegexOptions.IgnoreCase)]
     private static partial Regex ConvRx();
 
-    [GeneratedRegex(@"^(?:what(?:'s| is) the )?(?:current )?time (?:in|at) (?<place>[a-zA-Z ]{2,25})\??[.!]*$|^(?<place>[a-zA-Z ]{2,25}) (?:mein|me) (?:kya |kitna )?time (?:hua |hai|ho raha hai)?\??[.!]*$", RegexOptions.IgnoreCase)]
+    [GeneratedRegex(@"^(?:what(?:'s| is)(?: the)? |what )?(?:current )?time(?: is it)? (?:in|at) (?<place>[a-zA-Z ]{2,25})\??[.!]*$|^(?<place>[a-zA-Z ]{2,25}) (?:mein|me) (?:kya |kitna )?time (?:hua |hai|ho raha hai)?\??[.!]*$", RegexOptions.IgnoreCase)]
     private static partial Regex WorldTimeRx();
 
     [GeneratedRegex(@"^(?:convert\s+)?(?<h>\d{1,2})(?::(?<m>\d{2}))?\s*(?<ap>am|pm)?\s+(?<from>[a-zA-Z ]{2,18}?)\s+(?:to|in)\s+(?<to>[a-zA-Z ]{2,18})\??[.!]*$", RegexOptions.IgnoreCase)]
@@ -232,11 +232,5 @@ public static partial class Converter
     }
 
     /// <summary>Checks whether text looks like an API key, token, password, OTP, or card number so clipboard history skips it.</summary>
-    public static bool LooksSecret(string text)
-    {
-        if (string.IsNullOrWhiteSpace(text)) return false;
-        return Regex.IsMatch(text, @"\b(sk-[A-Za-z0-9_-]{16,}|AIza[0-9A-Za-z_-]{20,}|ghp_[A-Za-z0-9]{20,}|github_pat_[A-Za-z0-9_]{20,}|xox[baprs]-[A-Za-z0-9-]{10,}|-----BEGIN [A-Z ]*PRIVATE KEY-----)\b")
-            || Regex.IsMatch(text, @"(?i)(api[_-]?key|password|passcode|client[_-]?secret|access[_-]?token)\s*[:=]\s*\S{6,}")
-            || Regex.IsMatch(text, @"^\d{4}[- ]?\d{4}[- ]?\d{4}[- ]?\d{3,4}$");
-    }
+    public static bool LooksSecret(string text) => Redactor.HasSecret(text);
 }

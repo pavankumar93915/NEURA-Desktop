@@ -208,6 +208,13 @@ public sealed partial class App
             case "hide": _hidden = d.Bool("on") == true; if (_hidden) { if (_typing) Ui(() => CloseLine(true)); CloseAll(); _s.Stop(); } break;
             case "eye": _e.Original = d.Str("kind") == "original"; break;
             case "theme": Tone.Apply(d.Str("name")); foreach (var p in _panels.ToArray()) p.Build(); break;
+            case "motion":
+            {
+                _still = d.Bool("still") == true;
+                _eye.Still = _still;
+                foreach (var p in _panels) p.Still = _still;
+                break;
+            }
             case "focus":
             {
                 _eye.FocusLeft = (int)(d.Num("left") ?? 0); _eye.FocusTotal = (int)(d.Num("total") ?? 0);
@@ -218,10 +225,13 @@ public sealed partial class App
                 break;
             }
             case "notes.changed":
-            case "habits.changed": _ = Links(); break;
+            case "habits.changed":
+            case "clipboard.changed":
+            case "profiles.changed":
+            case "watches.changed": _ = Links(); break;
             case "shockwave":
             {
-                var col = d.Str("kind") switch { "done" => Tone.Good, "ask" => Tone.Amber, "focus" => Tone.Crimson, _ => Tone.Cyan };
+                var col = d.Str("kind") switch { "done" => Tone.Good, "ask" => Tone.Amber, "focus" => Tone.Crimson, "security" => new Vector4(.16f, .90f, .78f, 1), _ => Tone.Cyan };
                 _eye.TriggerShockwave(col); break;
             }
             case "sharingan": Sharingan(d.Bool("on") == true, d.Str("clip"), (float)(d.Num("gain") ?? .9)); break;

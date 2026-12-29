@@ -162,5 +162,14 @@ static class Schema
         CREATE TABLE focus_sessions(id TEXT PRIMARY KEY, label TEXT NOT NULL, planned_min INTEGER NOT NULL, actual_min INTEGER NOT NULL, completed INTEGER NOT NULL, started INTEGER NOT NULL, ended INTEGER NOT NULL);
         CREATE INDEX ix_focus_started ON focus_sessions(started DESC);
         """,
+        """
+        CREATE TABLE clipboard_history(id TEXT PRIMARY KEY, content TEXT NOT NULL, content_type TEXT NOT NULL DEFAULT 'text', content_hash TEXT NOT NULL UNIQUE, source_app TEXT NOT NULL DEFAULT '', pinned INTEGER NOT NULL DEFAULT 0, created INTEGER NOT NULL);
+        CREATE INDEX ix_clip_pin_time ON clipboard_history(pinned DESC, created DESC);
+        CREATE VIRTUAL TABLE clipboard_fts USING fts5(id UNINDEXED, content, source_app, content_type, tokenize='unicode61 remove_diacritics 2');
+
+        CREATE TABLE app_profiles(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, app_pattern TEXT NOT NULL, prompt TEXT NOT NULL, tone TEXT NOT NULL DEFAULT 'balanced', mode TEXT NOT NULL DEFAULT 'smart', enabled INTEGER NOT NULL DEFAULT 1);
+
+        CREATE TABLE folder_watches(id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, folder TEXT NOT NULL, pattern TEXT NOT NULL DEFAULT '*', action TEXT NOT NULL DEFAULT 'notify', target TEXT NOT NULL DEFAULT '', enabled INTEGER NOT NULL DEFAULT 1, last_scan INTEGER NOT NULL DEFAULT 0);
+        """,
     ];
 }

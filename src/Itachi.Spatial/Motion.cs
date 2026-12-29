@@ -28,6 +28,12 @@ public static class Mo
     public static float Seat(float t, float at, float travel) { var u = Sat((t - at + travel) / travel); return u * u * (2.2f - 1.2f * u); }
     /// <summary>What the structure does when a part hits it: a few milliseconds of ringing.</summary>
     public static float Knock(float t, float at, float f = 26, float d = .055f) { var u = t - at; return u < 0 || u > .5f ? 0 : MathF.Exp(-u / d) * MathF.Sin(u * f * MathF.Tau); }
+    /// <summary>Smooth spring-like overshoot arrival curve for tactile UI elements.</summary>
+    public static float Back(float t, float overshoot = 1.25f) { t = Sat(t); var c3 = overshoot + 1; var u = t - 1; return 1 + c3 * u * u * u + overshoot * u * u; }
+    /// <summary>Sweeping specular highlight factor (0..1) moving across a card during entry or refresh.</summary>
+    public static float Shimmer(float age, float start, float duration = .75f) { var u = (age - start) / Math.Max(.05f, duration); return u <= 0 || u >= 1 ? 0 : MathF.Sin(u * MathF.PI); }
+    /// <summary>Gentle breathing pulse (0..1) for live indicators.</summary>
+    public static float Pulse(float t, float freq = 1.2f) => .5f + .5f * MathF.Sin(t * freq * MathF.Tau);
     public static float Mix(float a, float b, float t) => a + (b - a) * t;
 }
 
